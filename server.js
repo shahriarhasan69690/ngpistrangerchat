@@ -23,15 +23,99 @@ const roomHistory = new Map();
 const reportedRooms = new Set();
 
 const URL_REGEX = /(https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(com|net|org|bd|xyz|io|me|info|tk|top|site|link|gg|ly|app|live)\b/i;
-const BD_PHONE_REGEX = /(?:\+?88)?01[3-9]\d{8}/;
+const BD_PHONE_REGEX = /(?:\+?88)?01[3-9]\d{7,9}/;
+const REPLY_HEADER_REGEX = /^([↩↪]「[^\n」]{1,150}」\s*)([\s\S]*)$/;
+const MAX_DIGITS = 6;
+
+// Ekhane nijer moto word/phrase add ba remove korte parbi (quote + comma diye)
+const BANNED_EN_WORDS = [
+  'sex', 'sexy', 'porn', 'xxx', 'nude', 'fuck', 'bitch',
+  'bal', 'baler',
+  'madarchud', 'madarchod',
+  'bainchod', 'bainchud', 'banchod',
+  'bokaxuda', 'bokachoda', 'bokacoda',
+  'dhon',
+  'xudani', 'chudani', 'cudani',
+  'marmo tore', 'marmu tore',
+  'gua marmu', 'gua marmo', 'guya marmu',
+  'putki marmu', 'putki marmo'
+];
+
+const BANNED_BN_WORDS = [
+  'সেক্স', 'বাল', 'বালের',
+  'মাদারচোদ', 'মাদারচুদ',
+  'বাইনচোদ', 'বাইনচুদ', 'বানচোদ',
+  'বোকাসোদা', 'বোকাচোদা', 'বোকাচুদা',
+  'ধন',
+  'চুদানি', 'চোদানি',
+  'মারমো তোরে', 'মারমু তোরে',
+  'গুয়া মারমু', 'গুয়া মারমু',
+  'পুটকি মারমু', 'পুটকি মারমো'
+];
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildPattern(list) {
+  return list
+    .map((item) => escapeRegex(item.trim()).replace(/\s+/g, '\\s*'))
+    .join('|');
+}
+
+function toEnglishDigits(str) {
+  return str.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+}
+
+function hasTooManyDigits(str) {
+  return (toEnglishDigits(str).match(/\d/g) || []).length > MAX_DIGITS;
+}
+
+function normalizeBn(str) {
+  return String(str || '').replace(/\u09DF/g, '\u09AF\u09BC');
+}
+
+const BANNED_EN_REGEX = BANNED_EN_WORDS.length
+  ? new RegExp(`\\b(?:${buildPattern(BANNED_EN_WORDS)})\\b`, 'i')
+  : null;
+
+const BANNED_BN_REGEX = BANNED_BN_WORDS.length
+  ? new RegExp(`(?:^|[^\\u0980-\\u09FF])(?:${buildPattern(BANNED_BN_WORDS.map(normalizeBn))})(?=$|[^\\u0980-\\u09FF])`)
+  : null;
+
+function containsBadWord(text) {
+  const clean = normalizeBn(text).replace(/[\u200B-\u200D\uFEFF]/g, '');
+  const spaced = clean.replace(/[._\-*]+/g, ' ').replace(/\s+/g, ' ');
+  const compact = clean.replace(/[._\-*]+/g, '').replace(/\s+/g, ' ');
+
+  if (BANNED_EN_REGEX && (BANNED_EN_REGEX.test(spaced) || BANNED_EN_REGEX.test(compact))) {
+    return true;
+  }
+  if (BANNED_BN_REGEX && (BANNED_BN_REGEX.test(spaced) || BANNED_BN_REGEX.test(compact))) {
+    return true;
+  }
+  return false;
+}
 
 function containsBlockedContent(text) {
   if (URL_REGEX.test(text)) {
     return 'Sending links is not allowed for safety.';
   }
-  const digitsOnly = text.replace(/[\s\-().]/g, '');
+
+  const digitsOnly = toEnglishDigits(text).replace(/[\s\-().,_]/g, '');
   if (BD_PHONE_REGEX.test(digitsOnly)) {
     return 'Sending phone numbers is not allowed for safety.';
+  }
+
+  const replyMatch = text.match(REPLY_HEADER_REGEX);
+  const replyHeader = replyMatch ? replyMatch[1] : '';
+  const bodyText = replyMatch ? replyMatch[2] : text;
+  if (hasTooManyDigits(bodyText) || (replyHeader && hasTooManyDigits(replyHeader))) {
+    return `You cannot send more than ${MAX_DIGITS} digits in one message.`;
+  }
+
+  if (containsBadWord(text)) {
+    return 'Warning: Inappropriate language is not allowed.';
   }
   return null;
 }
