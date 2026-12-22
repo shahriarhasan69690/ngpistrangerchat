@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ngpistrangerchat — Anonymous Chat</title>
+  <link rel="icon" href="/logo.png" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -34,7 +35,33 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .brand { font-size: 1.05rem; font-weight: 700; color: #f8fafc; }
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .hero-logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 4px;
+      border: 2px solid #10b981;
+      flex-shrink: 0;
+    }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -51,13 +78,14 @@
 
     #gateScreen {
       flex: 1;
-      padding: 24px;
+      padding: 20px 24px;
       display: flex;
       flex-direction: column;
       justify-content: center;
+      justify-content: safe center;
       align-items: center;
       text-align: center;
-      gap: 16px;
+      gap: 14px;
       overflow-y: auto;
     }
     #gateScreen h1 { font-size: 1.55rem; }
@@ -201,11 +229,12 @@
 <body>
   <div class="app">
     <header>
-      <div class="brand">💬 ngpistrangerchat</div>
+      <div class="brand"><img src="/logo.png" alt="Logo" class="header-logo" /> ngpistrangerchat</div>
       <div class="badge"><span class="dot"></span><span id="onlineCount">অনলাইন: 0</span></div>
     </header>
 
     <main id="gateScreen">
+      <img src="/logo.png" alt="College Logo" class="hero-logo" />
       <h1>ngpistrangerchat</h1>
       <p style="color:#94a3b8; font-size:0.95rem; max-width:420px;">
         কোনো অ্যাকাউন্ট বা লগইন ছাড়াই সরাসরি অজ্ঞাত টেক্সট চ্যাট।
