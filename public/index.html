@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -209,7 +209,6 @@
     .msg {
       position: relative;
       z-index: 1;
-      order: 1;
       max-width: 82%;
       padding: 9px 13px;
       border-radius: 14px;
@@ -219,6 +218,7 @@
       overflow-wrap: anywhere;
       will-change: transform;
     }
+    .msg-row > .msg { order: 1; }
     .msg.me {
       background: #10b981;
       color: #052e16;
@@ -384,40 +384,40 @@
   <div class="app">
     <header>
       <div class="brand"><img src="/logo.png" alt="Logo" class="header-logo" /> ngpistrangerchat</div>
-      <div class="badge"><span class="dot"></span><span id="onlineCount">অনলাইন: 0</span></div>
+      <div class="badge"><span class="dot"></span><span id="onlineCount">Online: 0</span></div>
     </header>
 
     <main id="gateScreen">
       <img src="/logo.png" alt="College Logo" class="hero-logo" />
       <h1>ngpistrangerchat</h1>
       <p style="color:#94a3b8; font-size:0.95rem; max-width:420px;">
-        কোনো অ্যাকাউন্ট বা লগইন ছাড়াই সরাসরি অজ্ঞাত টেক্সট চ্যাট।
+        Anonymous 1-on-1 text chat — no account or login needed.
       </p>
 
       <div class="rules-box">
-        <strong>নিয়মাবলি:</strong>
+        <strong>Rules:</strong>
         <ul>
-          <li>তোমার বয়স অবশ্যই ১৮ বছর বা তার বেশি হতে হবে।</li>
-          <li>নিজের আসল নাম, ঠিকানা, ফোন নম্বর বা পাসওয়ার্ড দিও না।</li>
-          <li>লিংক বা ফোন নম্বর পাঠালে অটো ব্লক হয়ে যাবে।</li>
-          <li>যেকোনো মেসেজে স্লাইড (swipe) করে রিপ্লাই দিতে পারবে।</li>
-          <li>অশ্লীল আচরণ বা স্প্যাম করলে রিপোর্ট বাটনে ক্লিক করো।</li>
+          <li>You must be 18 years or older.</li>
+          <li>Do not share your real name, address, phone number, or password.</li>
+          <li>Links and phone numbers are automatically blocked.</li>
+          <li>Swipe any message to reply.</li>
+          <li>Tap Report for abusive behavior or spam.</li>
         </ul>
       </div>
 
       <label class="check-row">
         <input type="checkbox" id="ageCheck" />
-        <span>আমার বয়স ১৮+ এবং আমি নিয়মাবলি মেনে নিচ্ছি।</span>
+        <span>I am 18+ and I agree to the rules.</span>
       </label>
 
-      <button id="startBtn" class="btn btn-primary" disabled>চ্যাট শুরু করো</button>
+      <button id="startBtn" class="btn btn-primary" disabled>Start Chat</button>
 
       <div id="savedBox" class="hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <strong>সেভ করা শেষ চ্যাট (২৪ ঘণ্টা)</strong>
+          <strong>Last Saved Chat (24h)</strong>
           <div style="display:flex; gap:6px;">
-            <button id="viewSavedBtn" class="btn btn-secondary" style="padding:4px 8px; font-size:0.78rem;">দেখো</button>
-            <button id="clearSavedBtn" class="btn btn-danger" style="padding:4px 8px; font-size:0.78rem;">ডিলিট</button>
+            <button id="viewSavedBtn" class="btn btn-secondary" style="padding:4px 8px; font-size:0.78rem;">View</button>
+            <button id="clearSavedBtn" class="btn btn-danger" style="padding:4px 8px; font-size:0.78rem;">Delete</button>
           </div>
         </div>
         <div id="savedList" class="hidden"></div>
@@ -426,11 +426,11 @@
 
     <section id="chatScreen" class="hidden" data-state="idle">
       <div class="toolbar">
-        <button id="nextBtn" class="btn btn-primary">পরবর্তী</button>
-        <button id="stopBtn" class="btn btn-secondary">থামো</button>
-        <button id="saveBtn" class="btn btn-secondary" disabled>সেভ (24h)</button>
-        <button id="reportBtn" class="btn btn-warn" disabled>রিপোর্ট</button>
-        <button id="homeBtn" class="btn btn-secondary">হোম</button>
+        <button id="nextBtn" class="btn btn-primary">Next</button>
+        <button id="stopBtn" class="btn btn-secondary">Stop</button>
+        <button id="saveBtn" class="btn btn-secondary" disabled>Save (24h)</button>
+        <button id="reportBtn" class="btn btn-warn" disabled>Report</button>
+        <button id="homeBtn" class="btn btn-secondary">Home</button>
       </div>
 
       <div id="messages"></div>
@@ -441,12 +441,12 @@
           <div id="replyBarWho"></div>
           <div id="replyBarText"></div>
         </div>
-        <button id="cancelReplyBtn" type="button" aria-label="রিপ্লাই বাতিল">✕</button>
+        <button id="cancelReplyBtn" type="button" aria-label="Cancel reply">✕</button>
       </div>
 
       <form id="msgForm">
-        <input id="msgInput" type="text" enterkeyhint="send" placeholder="মেসেজ লেখো..." maxlength="500" autocomplete="off" disabled />
-        <button id="sendBtn" type="submit" class="btn" disabled>পাঠাও</button>
+        <input id="msgInput" type="text" enterkeyhint="send" placeholder="Type a message..." maxlength="500" autocomplete="off" disabled />
+        <button id="sendBtn" type="submit" class="btn" disabled>Send</button>
       </form>
     </section>
   </div>
@@ -520,7 +520,7 @@
     function setReplyTarget(who, text) {
       if (state !== 'chatting') return;
       replyTarget = { who, text };
-      replyBarWho.textContent = who === 'me' ? 'নিজের মেসেজে রিপ্লাই' : 'Stranger-এর মেসেজে রিপ্লাই';
+      replyBarWho.textContent = who === 'me' ? 'Replying to yourself' : 'Replying to Stranger';
       replyBarText.textContent = makeSnippet(text, 80);
       replyBar.classList.remove('hidden');
       msgInput.focus();
@@ -668,7 +668,7 @@
 
         const qWho = document.createElement('div');
         qWho.className = 'reply-quote-who';
-        qWho.textContent = parsed.replyTo.who === 'me' ? 'তুমি' : 'Stranger';
+        qWho.textContent = parsed.replyTo.who === 'me' ? 'You' : 'Stranger';
 
         const qText = document.createElement('div');
         qText.className = 'reply-quote-text';
@@ -688,8 +688,8 @@
       const replyBtn = document.createElement('button');
       replyBtn.type = 'button';
       replyBtn.className = 'reply-trigger';
-      replyBtn.title = 'রিপ্লাই দাও';
-      replyBtn.setAttribute('aria-label', 'রিপ্লাই দাও');
+      replyBtn.title = 'Reply';
+      replyBtn.setAttribute('aria-label', 'Reply');
       replyBtn.textContent = '↩';
       replyBtn.addEventListener('click', () => setReplyTarget(type, parsed.body));
 
@@ -730,7 +730,7 @@
       savedList.innerHTML = '';
       data.items.forEach((item) => {
         const row = document.createElement('div');
-        const whoLabel = item.who === 'me' ? 'তুমি' : 'Stranger';
+        const whoLabel = item.who === 'me' ? 'You' : 'Stranger';
         if (item.replyTo && item.replyTo.snippet) {
           row.textContent = `${whoLabel} (↩ "${item.replyTo.snippet}"): ${item.text}`;
         } else {
@@ -751,7 +751,7 @@
 
       if (newState === 'searching') {
         nextBtn.disabled = true;
-        nextBtn.textContent = 'খুঁজছি...';
+        nextBtn.textContent = 'Searching...';
         stopBtn.disabled = false;
         reportBtn.disabled = true;
         saveBtn.disabled = true;
@@ -759,7 +759,7 @@
         sendBtn.disabled = true;
       } else if (newState === 'chatting') {
         nextBtn.disabled = false;
-        nextBtn.textContent = 'পরবর্তী';
+        nextBtn.textContent = 'Next';
         stopBtn.disabled = false;
         reportBtn.disabled = false;
         saveBtn.disabled = false;
@@ -768,7 +768,7 @@
         msgInput.focus();
       } else {
         nextBtn.disabled = false;
-        nextBtn.textContent = 'নতুন চ্যাট';
+        nextBtn.textContent = 'New Chat';
         stopBtn.disabled = true;
         reportBtn.disabled = true;
         saveBtn.disabled = currentLog.length === 0;
@@ -821,16 +821,16 @@
           items: currentLog
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        addBubble('চ্যাটটি ২৪ ঘণ্টার জন্য তোমার ডিভাইসে সেভ করা হয়েছে।', 'system');
+        addBubble('Chat saved on your device for 24 hours.', 'system');
         renderSavedBox();
       } catch {
-        addBubble('ডিভাইসে সেভ করা যায়নি (স্টোরেজ ব্লকড বা ফুল)।', 'system');
+        addBubble('Could not save on this device (storage blocked or full).', 'system');
       }
     });
 
     reportBtn.addEventListener('click', () => {
       if (state !== 'chatting') return;
-      if (confirm('এই চ্যাটটি রিপোর্ট করে বন্ধ করতে চাও?')) {
+      if (confirm('Report and end this chat?')) {
         socket.emit('report');
       }
     });
@@ -848,7 +848,7 @@
         const header = `${arrow}「${snippet}」\n`;
         const maxBody = 500 - header.length;
         if (text.length > maxBody) {
-          addBubble(`রিপ্লাইসহ মেসেজ অনেক বড় হয়ে গেছে (সর্বোচ্চ ${maxBody} অক্ষর লেখো)।`, 'system');
+          addBubble(`Message with reply is too long (max ${maxBody} characters).`, 'system');
           return;
         }
         payload = header + text;
@@ -880,19 +880,19 @@
     });
 
     socket.on('online_count', (count) => {
-      onlineCount.textContent = `অনলাইন: ${count}`;
+      onlineCount.textContent = `Online: ${count}`;
     });
 
     socket.on('searching', () => {
       setControlsForState('searching');
-      addBubble('তোমার জন্য একজন অচেনা মানুষ খোঁজা হচ্ছে...', 'system');
+      addBubble('Looking for a stranger...', 'system');
     });
 
     socket.on('matched', () => {
       resetMessages();
       currentLog = [];
       setControlsForState('chatting');
-      addBubble('একজনের সাথে কানেক্ট হয়েছো! হ্যালো বলো।', 'system');
+      addBubble('Connected to a stranger! Say hi.', 'system');
     });
 
     socket.on('message_sent', (text) => {
@@ -908,7 +908,7 @@
 
     socket.on('typing', (isTyping) => {
       if (state !== 'chatting') return;
-      typingIndicator.textContent = isTyping ? 'Stranger লিখছে...' : '';
+      typingIndicator.textContent = isTyping ? 'Stranger is typing...' : '';
     });
 
     socket.on('system_notice', (text) => {
@@ -917,22 +917,22 @@
 
     socket.on('partner_left', () => {
       setControlsForState('idle');
-      addBubble('অপর পাশের মানুষটি চ্যাট ছেড়ে চলে গেছে।', 'system');
+      addBubble('Stranger has left the chat.', 'system');
     });
 
     socket.on('stopped', () => {
       setControlsForState('idle');
-      addBubble('চ্যাট বন্ধ করা হয়েছে।', 'system');
+      addBubble('Chat stopped.', 'system');
     });
 
     socket.on('connect_error', () => {
-      addBubble('সার্ভার চালু হচ্ছে... ফ্রি সার্ভার ঘুম থেকে উঠতে ৩০–৬০ সেকেন্ড লাগতে পারে।', 'system');
+      addBubble('Waking up the server... Free server may take 30–60 seconds to start.', 'system');
     });
 
     socket.on('disconnect', () => {
       if (!gateScreen.classList.contains('hidden')) return;
       setControlsForState('idle');
-      addBubble('সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। রিকানেক্ট হচ্ছে...', 'system');
+      addBubble('Disconnected from server. Reconnecting...', 'system');
     });
 
     renderSavedBox();
