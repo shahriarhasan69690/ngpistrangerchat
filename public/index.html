@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ngpistrangerchat — Anonymous Chat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      width: 100%;
+      max-width: 720px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: #111827;
+      border-left: 1px solid #1f2937;
+      border-right: 1px solid #1f2937;
+    }
+    header {
+      padding: 12px 16px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand { font-size: 1.05rem; font-weight: 700; color: #f8fafc; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      background: #0f172a;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+    .hidden { display: none !important; }
+
+    #gateScreen {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      overflow-y: auto;
+    }
+    #gateScreen h1 { font-size: 1.55rem; }
+    .rules-box {
+      width: 100%;
+      max-width: 440px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: left;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+    .rules-box ul { padding-left: 18px; margin-top: 6px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .check-row input { width: 18px; height: 18px; accent-color: #10b981; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #10b981; color: #052e16; padding: 12px 26px; }
+    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-warn { background: #d97706; color: #fff; }
+
+    #savedBox {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+    #savedList {
+      margin-top: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      color: #cbd5e1;
+    }
+
+    #chatScreen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .toolbar {
+      padding: 8px 12px;
+      background: #0f172a;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toolbar .btn { padding: 7px 11px; font-size: 0.82rem; }
+    #messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 0.96rem;
+      line-height: 1.45;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: #10b981;
+      color: #052e16;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.stranger {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.system {
+      align-self: center;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.84rem;
+      text-align: center;
+      max-width: 95%;
+      padding: 4px 8px;
+    }
+    #typingIndicator {
+      padding: 0 16px 6px;
+      font-size: 0.82rem;
+      color: #10b981;
+      min-height: 20px;
+    }
+    #msgForm {
+      padding: 10px 12px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      display: flex;
+      gap: 8px;
+    }
+    #msgInput {
+      flex: 1;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.96rem;
+      outline: none;
+    }
+    #msgInput:focus { border-color: #10b981; }
+    #sendBtn { background: #10b981; color: #052e16; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">💬 ngpistrangerchat</div>
+      <div class="badge"><span class="dot"></span><span id="onlineCount">অনলাইন: 0</span></div>
+    </header>
+
+    <main id="gateScreen">
+      <h1>ngpistrangerchat</h1>
+      <p style="color:#94a3b8; font-size:0.95rem; max-width:420px;">
+        কোনো অ্যাকাউন্ট বা লগইন ছাড়াই সরাসরি অজ্ঞাত টেক্সট চ্যাট।
+      </p>
+
+      <div class="rules-box">
+        <strong>নিয়মাবলি:</strong>
+        <ul>
+          <li>তোমার বয়স অবশ্যই ১৮ বছর বা তার বেশি হতে হবে।</li>
+          <li>নিজের আসল নাম, ঠিকানা, ফোন নম্বর বা পাসওয়ার্ড দিও না।</li>
+          <li>লিংক বা ফোন নম্বর পাঠালে অটো ব্লক হয়ে যাবে।</li>
+          <li>অশ্লীল আচরণ বা স্প্যাম করলে রিপোর্ট বাটনে ক্লিক করো।</li>
+        </ul>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="ageCheck" />
+        <span>আমার বয়স ১৮+ এবং আমি নিয়মাবলি মেনে নিচ্ছি।</span>
+      </label>
+
+      <button id="startBtn" class="btn btn-primary" disabled>চ্যাট শুরু করো</button>
+
+      <div id="savedBox" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>সেভ করা শেষ চ্যাট (২৪ ঘণ্টা)</strong>
+          <div style="display:flex; gap:6px;">
+            <button id="viewSavedBtn" class="btn btn-secondary" style="padding:4px 8px; font-size:0.78rem;">দেখো</button>
+            <button id="clearSavedBtn" class="btn btn-danger" style="padding:4px 8px; font-size:0.78rem;">ডিলিট</button>
+          </div>
+        </div>
+        <div id="savedList" class="hidden"></div>
+      </div>
+    </main>
+
+    <section id="chatScreen" class="hidden">
+      <div class="toolbar">
+        <button id="nextBtn" class="btn btn-primary">পরবর্তী</button>
+        <button id="stopBtn" class="btn btn-secondary">থামো</button>
+        <button id="saveBtn" class="btn btn-secondary" disabled>সেভ (24h)</button>
+        <button id="reportBtn" class="btn btn-warn" disabled>রিপোর্ট</button>
+        <button id="homeBtn" class="btn btn-secondary">হোম</button>
+      </div>
+
+      <div id="messages"></div>
+      <div id="typingIndicator"></div>
+
+      <form id="msgForm">
+        <input id="msgInput" type="text" enterkeyhint="send" placeholder="মেসেজ লেখো..." maxlength="500" autocomplete="off" disabled />
+        <button id="sendBtn" type="submit" class="btn" disabled>পাঠাও</button>
+      </form>
+    </section>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const STORAGE_KEY = 'ngpistrangerchat_saved';
+
+    let state = 'idle';
+    let currentLog = [];
+    let typingTimeout = null;
+
+    const onlineCount = document.getElementById('onlineCount');
+    const gateScreen = document.getElementById('gateScreen');
+    const ageCheck = document.getElementById('ageCheck');
+    const startBtn = document.getElementById('startBtn');
+    const chatScreen = document.getElementById('chatScreen');
+    const messagesDiv = document.getElementById('messages');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const nextBtn = document.getElementById('nextBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const reportBtn = document.getElementById('reportBtn');
+    const homeBtn = document.getElementById('homeBtn');
+    const msgForm = document.getElementById('msgForm');
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    const savedBox = document.getElementById('savedBox');
+    const viewSavedBtn = document.getElementById('viewSavedBtn');
+    const clearSavedBtn = document.getElementById('clearSavedBtn');
+    const savedList = document.getElementById('savedList');
+
+    function addBubble(text, type) {
+      const el = document.createElement('div');
+      el.className = `msg ${type}`;
+      el.textContent = text;
+      messagesDiv.appendChild(el);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function loadSavedChat() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || Date.now() > data.expiresAt || !Array.isArray(data.items)) {
+          localStorage.removeItem(STORAGE_KEY);
+          return null;
+        }
+        return data;
+      } catch {
+        return null;
+      }
+    }
+
+    function renderSavedBox() {
+      const data = loadSavedChat();
+      if (!data || data.items.length === 0) {
+        savedBox.classList.add('hidden');
+        return;
+      }
+      savedBox.classList.remove('hidden');
+      savedList.innerHTML = '';
+      data.items.forEach((item) => {
+        const row = document.createElement('div');
+        row.textContent = `${item.who === 'me' ? 'তুমি' : 'Stranger'}: ${item.text}`;
+        savedList.appendChild(row);
+      });
+    }
+
+    function setControlsForState(newState) {
+      state = newState;
+      typingIndicator.textContent = '';
+
+      if (newState === 'searching') {
+        nextBtn.disabled = true;
+        nextBtn.textContent = 'খুঁজছি...';
+        stopBtn.disabled = false;
+        reportBtn.disabled = true;
+        saveBtn.disabled = true;
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+      } else if (newState === 'chatting') {
+        nextBtn.disabled = false;
+        nextBtn.textContent = 'পরবর্তী';
+        stopBtn.disabled = false;
+        reportBtn.disabled = false;
+        saveBtn.disabled = false;
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+        msgInput.focus();
+      } else {
+        nextBtn.disabled = false;
+        nextBtn.textContent = 'নতুন চ্যাট';
+        stopBtn.disabled = true;
+        reportBtn.disabled = true;
+        saveBtn.disabled = currentLog.length === 0;
+        msgInput.disabled = true;
+        sendBtn.disabled = true;
+      }
+    }
+
+    function startNewSearch() {
+      messagesDiv.innerHTML = '';
+      currentLog = [];
+      setControlsForState('searching');
+      socket.emit('find');
+    }
+
+    ageCheck.addEventListener('change', () => {
+      startBtn.disabled = !ageCheck.checked;
+    });
+
+    startBtn.addEventListener('click', () => {
+      gateScreen.classList.add('hidden');
+      chatScreen.classList.remove('hidden');
+      startNewSearch();
+    });
+
+    nextBtn.addEventListener('click', startNewSearch);
+
+    stopBtn.addEventListener('click', () => {
+      socket.emit('stop');
+    });
+
+    homeBtn.addEventListener('click', () => {
+      socket.emit('stop');
+      chatScreen.classList.add('hidden');
+      gateScreen.classList.remove('hidden');
+      renderSavedBox();
+    });
+
+    saveBtn.addEventListener('click', () => {
+      if (currentLog.length === 0) return;
+      try {
+        const payload = {
+          expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+          items: currentLog
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        addBubble('চ্যাটটি ২৪ ঘণ্টার জন্য তোমার ডিভাইসে সেভ করা হয়েছে।', 'system');
+        renderSavedBox();
+      } catch {
+        addBubble('ডিভাইসে সেভ করা যায়নি (স্টোরেজ ব্লকড বা ফুল)।', 'system');
+      }
+    });
+
+    reportBtn.addEventListener('click', () => {
+      if (state !== 'chatting') return;
+      if (confirm('এই চ্যাটটি রিপোর্ট করে বন্ধ করতে চাও?')) {
+        socket.emit('report');
+      }
+    });
+
+    msgForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (state !== 'chatting') return;
+      const text = msgInput.value.trim();
+      if (!text) return;
+      socket.emit('message', text);
+      socket.emit('typing', false);
+      msgInput.value = '';
+      msgInput.focus();
+    });
+
+    msgInput.addEventListener('input', () => {
+      if (state !== 'chatting') return;
+      socket.emit('typing', true);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        socket.emit('typing', false);
+      }, 1500);
+    });
+
+    viewSavedBtn.addEventListener('click', () => {
+      savedList.classList.toggle('hidden');
+    });
+
+    clearSavedBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      renderSavedBox();
+    });
+
+    socket.on('online_count', (count) => {
+      onlineCount.textContent = `অনলাইন: ${count}`;
+    });
+
+    socket.on('searching', () => {
+      setControlsForState('searching');
+      addBubble('তোমার জন্য একজন অচেনা মানুষ খোঁজা হচ্ছে...', 'system');
+    });
+
+    socket.on('matched', () => {
+      messagesDiv.innerHTML = '';
+      currentLog = [];
+      setControlsForState('chatting');
+      addBubble('একজনের সাথে কানেক্ট হয়েছো! হ্যালো বলো।', 'system');
+    });
+
+    socket.on('message_sent', (text) => {
+      addBubble(text, 'me');
+      currentLog.push({ who: 'me', text });
+    });
+
+    socket.on('message', (text) => {
+      typingIndicator.textContent = '';
+      addBubble(text, 'stranger');
+      currentLog.push({ who: 'stranger', text });
+    });
+
+    socket.on('typing', (isTyping) => {
+      if (state !== 'chatting') return;
+      typingIndicator.textContent = isTyping ? 'Stranger লিখছে...' : '';
+    });
+
+    socket.on('system_notice', (text) => {
+      addBubble(text, 'system');
+    });
+
+    socket.on('partner_left', () => {
+      setControlsForState('idle');
+      addBubble('অপর পাশের মানুষটি চ্যাট ছেড়ে চলে গেছে।', 'system');
+    });
+
+    socket.on('stopped', () => {
+      setControlsForState('idle');
+      addBubble('চ্যাট বন্ধ করা হয়েছে।', 'system');
+    });
+
+    socket.on('connect_error', () => {
+      addBubble('সার্ভার চালু হচ্ছে... ফ্রি সার্ভার ঘুম থেকে উঠতে ৩০–৬০ সেকেন্ড লাগতে পারে।', 'system');
+    });
+
+    socket.on('disconnect', () => {
+      if (!gateScreen.classList.contains('hidden')) return;
+      setControlsForState('idle');
+      addBubble('সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। রিকানেক্ট হচ্ছে...', 'system');
+    });
+
+    renderSavedBox();
+  </script>
+</body>
+</html>
