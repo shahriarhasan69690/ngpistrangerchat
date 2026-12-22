@@ -1,0 +1,200 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const path = require('path');
+const crypto = require('crypto');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  maxHttpBufferSize: 1e4
+});
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/health', (_req, res) => {
+  res.json({ app: 'ngpistrangerchat', status: 'ok', online: io.engine.clientsCount });
+});
+
+const waitingQueue = [];
+const pairs = new Map();
+const socketRoom = new Map();
+const roomHistory = new Map();
+const reportedRooms = new Set();
+
+const URL_REGEX = /(https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(com|net|org|bd|xyz|io|me|info|tk|top|site|link|gg|ly|app|live)\b/i;
+const BD_PHONE_REGEX = /(?:\+?88)?01[3-9]\d{8}/;
+
+function containsBlockedContent(text) {
+  if (URL_REGEX.test(text)) {
+    return 'নিরাপত্তার জন্য লিংক পাঠানো নিষেধ।';
+  }
+  const digitsOnly = text.replace(/[\s\-().]/g, '');
+  if (BD_PHONE_REGEX.test(digitsOnly)) {
+    return 'নিরাপত্তার জন্য ফোন নম্বর পাঠানো নিষেধ।';
+  }
+  return null;
+}
+
+function removeFromQueue(socketId) {
+  const idx = waitingQueue.findIndex((s) => s.id === socketId);
+  if (idx !== -1) waitingQueue.splice(idx, 1);
+}
+
+function leaveCurrentChat(socket, notifyPartner = true) {
+  removeFromQueue(socket.id);
+  const partner = pairs.get(socket.id);
+  const roomId = socketRoom.get(socket.id);
+
+  if (partner) {
+    pairs.delete(socket.id);
+    pairs.delete(partner.id);
+    socketRoom.delete(partner.id);
+    if (notifyPartner && partner.connected) {
+      partner.emit('partner_left');
+    }
+  }
+  socketRoom.delete(socket.id);
+
+  if (roomId) {
+    roomHistory.delete(roomId);
+    for (const key of reportedRooms) {
+      if (key.startsWith(roomId + ':')) reportedRooms.delete(key);
+    }
+  }
+}
+
+function tryMatch(socket) {
+  removeFromQueue(socket.id);
+
+  while (waitingQueue.length > 0) {
+    const partner = waitingQueue.shift();
+    if (!partner || !partner.connected || partner.id === socket.id || pairs.has(partner.id)) {
+      continue;
+    }
+
+    const roomId = crypto.randomBytes(8).toString('hex');
+    pairs.set(socket.id, partner);
+    pairs.set(partner.id, socket);
+    socketRoom.set(socket.id, roomId);
+    socketRoom.set(partner.id, roomId);
+    roomHistory.set(roomId, []);
+
+    socket.emit('matched');
+    partner.emit('matched');
+    return;
+  }
+
+  waitingQueue.push(socket);
+  socket.emit('searching');
+}
+
+function broadcastOnline() {
+  io.emit('online_count', io.engine.clientsCount);
+}
+
+async function sendReportToTelegram(reportText) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) return;
+
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: reportText.slice(0, 4000)
+      })
+    });
+  } catch (err) {
+    console.error('Telegram report failed:', err.message);
+  }
+}
+
+io.on('connection', (socket) => {
+  broadcastOnline();
+  let msgTimestamps = [];
+
+  socket.on('find', () => {
+    leaveCurrentChat(socket, true);
+    tryMatch(socket);
+  });
+
+  socket.on('stop', () => {
+    leaveCurrentChat(socket, true);
+    socket.emit('stopped');
+  });
+
+  socket.on('message', (rawText) => {
+    if (typeof rawText !== 'string') return;
+    const text = rawText.trim().slice(0, 500);
+    if (!text) return;
+
+    const partner = pairs.get(socket.id);
+    const roomId = socketRoom.get(socket.id);
+    if (!partner || !partner.connected || !roomId) return;
+
+    const now = Date.now();
+    msgTimestamps = msgTimestamps.filter((t) => now - t < 1000);
+    if (msgTimestamps.length >= 3) {
+      socket.emit('system_notice', 'একটু ধীরে মেসেজ পাঠাও (স্প্যাম প্রটেকশন)।');
+      return;
+    }
+    msgTimestamps.push(now);
+
+    const blockReason = containsBlockedContent(text);
+    if (blockReason) {
+      socket.emit('system_notice', blockReason);
+      return;
+    }
+
+    const history = roomHistory.get(roomId);
+    if (history) {
+      history.push({ from: socket.id, text, time: new Date().toISOString() });
+      if (history.length > 50) history.shift();
+    }
+
+    socket.emit('message_sent', text);
+    partner.emit('message', text);
+  });
+
+  socket.on('typing', (isTyping) => {
+    const partner = pairs.get(socket.id);
+    if (partner && partner.connected) {
+      partner.emit('typing', Boolean(isTyping));
+    }
+  });
+
+  socket.on('report', () => {
+    const roomId = socketRoom.get(socket.id);
+    if (!roomId) return;
+
+    const guardKey = `${roomId}:${socket.id}`;
+    if (reportedRooms.has(guardKey)) {
+      socket.emit('system_notice', 'এই চ্যাটটি আগেই রিপোর্ট করা হয়েছে।');
+      return;
+    }
+    reportedRooms.add(guardKey);
+
+    const history = roomHistory.get(roomId) || [];
+    const lines = history.map((m) => `[${m.from === socket.id ? 'Reporter' : 'Stranger'}] ${m.text}`);
+    const reportText = `🚨 ngpistrangerchat Report (Room: ${roomId})\n\n${lines.join('\n') || '(No messages)'}`;
+
+    console.log(reportText);
+    sendReportToTelegram(reportText);
+    socket.emit('system_notice', 'রিপোর্ট নেওয়া হয়েছে এবং চ্যাট বন্ধ করে দেওয়া হলো।');
+    leaveCurrentChat(socket, true);
+    socket.emit('stopped');
+  });
+
+  socket.on('disconnect', () => {
+    leaveCurrentChat(socket, true);
+    setTimeout(broadcastOnline, 100);
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`ngpistrangerchat running on port ${PORT}`);
+});
