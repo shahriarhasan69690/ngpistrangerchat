@@ -27,11 +27,11 @@ const BD_PHONE_REGEX = /(?:\+?88)?01[3-9]\d{8}/;
 
 function containsBlockedContent(text) {
   if (URL_REGEX.test(text)) {
-    return 'নিরাপত্তার জন্য লিংক পাঠানো নিষেধ।';
+    return 'Sending links is not allowed for safety.';
   }
   const digitsOnly = text.replace(/[\s\-().]/g, '');
   if (BD_PHONE_REGEX.test(digitsOnly)) {
-    return 'নিরাপত্তার জন্য ফোন নম্বর পাঠানো নিষেধ।';
+    return 'Sending phone numbers is not allowed for safety.';
   }
   return null;
 }
@@ -138,7 +138,7 @@ io.on('connection', (socket) => {
     const now = Date.now();
     msgTimestamps = msgTimestamps.filter((t) => now - t < 1000);
     if (msgTimestamps.length >= 3) {
-      socket.emit('system_notice', 'একটু ধীরে মেসেজ পাঠাও (স্প্যাম প্রটেকশন)।');
+      socket.emit('system_notice', 'Please slow down (spam protection).');
       return;
     }
     msgTimestamps.push(now);
@@ -172,7 +172,7 @@ io.on('connection', (socket) => {
 
     const guardKey = `${roomId}:${socket.id}`;
     if (reportedRooms.has(guardKey)) {
-      socket.emit('system_notice', 'এই চ্যাটটি আগেই রিপোর্ট করা হয়েছে।');
+      socket.emit('system_notice', 'This chat has already been reported.');
       return;
     }
     reportedRooms.add(guardKey);
@@ -183,7 +183,7 @@ io.on('connection', (socket) => {
 
     console.log(reportText);
     sendReportToTelegram(reportText);
-    socket.emit('system_notice', 'রিপোর্ট নেওয়া হয়েছে এবং চ্যাট বন্ধ করে দেওয়া হলো।');
+    socket.emit('system_notice', 'Report submitted and the chat has been ended.');
     leaveCurrentChat(socket, true);
     socket.emit('stopped');
   });
