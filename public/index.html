@@ -164,27 +164,67 @@
       flex: 1;
       padding: 14px;
       overflow-y: auto;
+      overflow-x: hidden;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
+    .msg-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      touch-action: pan-y;
+    }
+    .msg-row.me { justify-content: flex-end; }
+    .msg-row.stranger { justify-content: flex-start; }
+
+    .reply-icon {
+      position: absolute;
+      top: 50%;
+      margin-top: -15px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #334155;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      opacity: 0;
+      transform: scale(0.5);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .msg-row.stranger .reply-icon { left: 4px; }
+    .msg-row.me .reply-icon { right: 4px; }
+    .reply-icon.ready {
+      background: #10b981;
+      color: #052e16;
+    }
+
     .msg {
+      position: relative;
+      z-index: 1;
+      order: 1;
       max-width: 82%;
       padding: 9px 13px;
       border-radius: 14px;
       font-size: 0.96rem;
       line-height: 1.45;
       word-wrap: break-word;
-      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      will-change: transform;
     }
     .msg.me {
-      align-self: flex-end;
       background: #10b981;
       color: #052e16;
       border-bottom-right-radius: 4px;
     }
     .msg.stranger {
-      align-self: flex-start;
       background: #1e293b;
       color: #f8fafc;
       border: 1px solid #334155;
@@ -199,18 +239,132 @@
       max-width: 95%;
       padding: 4px 8px;
     }
+    .msg-body {
+      white-space: pre-wrap;
+    }
+
+    .reply-quote {
+      border-radius: 8px;
+      padding: 5px 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .msg.me .reply-quote {
+      background: rgba(5, 46, 22, 0.14);
+      border-left: 3px solid #052e16;
+      color: #052e16;
+    }
+    .msg.stranger .reply-quote {
+      background: rgba(15, 23, 42, 0.55);
+      border-left: 3px solid #10b981;
+      color: #cbd5e1;
+    }
+    .reply-quote-who {
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 1px;
+    }
+    .msg.stranger .reply-quote-who { color: #34d399; }
+    .reply-quote-text {
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0.9;
+    }
+
+    .reply-trigger {
+      display: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.85rem;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s, background 0.15s;
+      flex-shrink: 0;
+    }
+    .msg-row.stranger .reply-trigger { order: 2; }
+    .msg-row.me .reply-trigger { order: 0; }
+    .reply-trigger:hover { background: #334155; color: #f8fafc; }
+    @media (hover: hover) and (pointer: fine) {
+      #chatScreen[data-state="chatting"] .reply-trigger { display: inline-flex; }
+      #chatScreen[data-state="chatting"] .msg-row:hover .reply-trigger { opacity: 1; }
+    }
+
+    @keyframes replyFlash {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.3); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .msg.flash {
+      animation: replyFlash 0.85s ease-out 2;
+    }
+
     #typingIndicator {
       padding: 0 16px 6px;
       font-size: 0.82rem;
       color: #10b981;
       min-height: 20px;
     }
+
+    #replyBar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      border-left: 3px solid #10b981;
+      flex-shrink: 0;
+    }
+    .reply-bar-info {
+      min-width: 0;
+      flex: 1;
+    }
+    #replyBarWho {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #34d399;
+    }
+    #replyBarText {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+    #cancelReplyBtn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.15rem;
+      padding: 4px 8px;
+      cursor: pointer;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    #cancelReplyBtn:hover {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+
     #msgForm {
       padding: 10px 12px;
       background: #1e293b;
       border-top: 1px solid #334155;
       display: flex;
       gap: 8px;
+      flex-shrink: 0;
     }
     #msgInput {
       flex: 1;
@@ -246,6 +400,7 @@
           <li>তোমার বয়স অবশ্যই ১৮ বছর বা তার বেশি হতে হবে।</li>
           <li>নিজের আসল নাম, ঠিকানা, ফোন নম্বর বা পাসওয়ার্ড দিও না।</li>
           <li>লিংক বা ফোন নম্বর পাঠালে অটো ব্লক হয়ে যাবে।</li>
+          <li>যেকোনো মেসেজে স্লাইড (swipe) করে রিপ্লাই দিতে পারবে।</li>
           <li>অশ্লীল আচরণ বা স্প্যাম করলে রিপোর্ট বাটনে ক্লিক করো।</li>
         </ul>
       </div>
@@ -269,7 +424,7 @@
       </div>
     </main>
 
-    <section id="chatScreen" class="hidden">
+    <section id="chatScreen" class="hidden" data-state="idle">
       <div class="toolbar">
         <button id="nextBtn" class="btn btn-primary">পরবর্তী</button>
         <button id="stopBtn" class="btn btn-secondary">থামো</button>
@@ -280,6 +435,14 @@
 
       <div id="messages"></div>
       <div id="typingIndicator"></div>
+
+      <div id="replyBar" class="hidden">
+        <div class="reply-bar-info">
+          <div id="replyBarWho"></div>
+          <div id="replyBarText"></div>
+        </div>
+        <button id="cancelReplyBtn" type="button" aria-label="রিপ্লাই বাতিল">✕</button>
+      </div>
 
       <form id="msgForm">
         <input id="msgInput" type="text" enterkeyhint="send" placeholder="মেসেজ লেখো..." maxlength="500" autocomplete="off" disabled />
@@ -292,9 +455,14 @@
   <script>
     const socket = io();
     const STORAGE_KEY = 'ngpistrangerchat_saved';
+    const REPLY_THRESHOLD = 50;
+    const REPLY_MAX_DRAG = 74;
+    const REPLY_REGEX = /^([↩↪])「([^\n」]{1,150})」[\s]*([\s\S]+)$/;
 
     let state = 'idle';
     let currentLog = [];
+    let renderedMessages = [];
+    let replyTarget = null;
     let typingTimeout = null;
 
     const onlineCount = document.getElementById('onlineCount');
@@ -309,6 +477,10 @@
     const saveBtn = document.getElementById('saveBtn');
     const reportBtn = document.getElementById('reportBtn');
     const homeBtn = document.getElementById('homeBtn');
+    const replyBar = document.getElementById('replyBar');
+    const replyBarWho = document.getElementById('replyBarWho');
+    const replyBarText = document.getElementById('replyBarText');
+    const cancelReplyBtn = document.getElementById('cancelReplyBtn');
     const msgForm = document.getElementById('msgForm');
     const msgInput = document.getElementById('msgInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -318,12 +490,219 @@
     const clearSavedBtn = document.getElementById('clearSavedBtn');
     const savedList = document.getElementById('savedList');
 
+    function makeSnippet(text, max = 50) {
+      const clean = String(text || '')
+        .replace(/[\r\n]+/g, ' ')
+        .replace(/「/g, '(')
+        .replace(/」/g, ')')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const chars = Array.from(clean);
+      if (chars.length <= max) return clean;
+      const cut = chars.slice(0, max).join('');
+      const lastSpace = cut.lastIndexOf(' ');
+      return (lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trim() + '…';
+    }
+
+    function parseReply(raw, who) {
+      const str = String(raw || '');
+      const m = str.match(REPLY_REGEX);
+      if (!m) return { body: str, replyTo: null };
+      const isReplyToSelf = m[1] === '↪';
+      const senderIsMe = who === 'me';
+      const quotedWho = (senderIsMe ? isReplyToSelf : !isReplyToSelf) ? 'me' : 'stranger';
+      return {
+        body: m[3],
+        replyTo: { who: quotedWho, snippet: m[2] }
+      };
+    }
+
+    function setReplyTarget(who, text) {
+      if (state !== 'chatting') return;
+      replyTarget = { who, text };
+      replyBarWho.textContent = who === 'me' ? 'নিজের মেসেজে রিপ্লাই' : 'Stranger-এর মেসেজে রিপ্লাই';
+      replyBarText.textContent = makeSnippet(text, 80);
+      replyBar.classList.remove('hidden');
+      msgInput.focus();
+    }
+
+    function clearReply() {
+      replyTarget = null;
+      replyBar.classList.add('hidden');
+      replyBarWho.textContent = '';
+      replyBarText.textContent = '';
+    }
+
+    function resetMessages() {
+      messagesDiv.innerHTML = '';
+      renderedMessages = [];
+      clearReply();
+    }
+
+    function jumpToQuotedMessage(replyTo) {
+      const needle = replyTo.snippet.replace(/…$/, '').trim();
+      for (let i = renderedMessages.length - 1; i >= 0; i--) {
+        const entry = renderedMessages[i];
+        if (entry.who !== replyTo.who) continue;
+        const hay = makeSnippet(entry.body, 500);
+        if (hay === replyTo.snippet || (needle && hay.startsWith(needle))) {
+          entry.rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const bubble = entry.rowEl.querySelector('.msg');
+          if (bubble) {
+            bubble.classList.remove('flash');
+            void bubble.offsetWidth;
+            bubble.classList.add('flash');
+          }
+          return;
+        }
+      }
+    }
+
+    function attachSwipeReply(rowEl, bubbleEl, iconEl, who, cleanBody) {
+      const dir = who === 'me' ? -1 : 1;
+      let startX = 0;
+      let startY = 0;
+      let locked = null;
+      let ready = false;
+      let tracking = false;
+
+      rowEl.addEventListener('touchstart', (e) => {
+        if (state !== 'chatting' || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        locked = null;
+        ready = false;
+        tracking = true;
+        bubbleEl.style.transition = 'none';
+        iconEl.style.transition = 'none';
+      }, { passive: true });
+
+      rowEl.addEventListener('touchmove', (e) => {
+        if (!tracking || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+
+        if (!locked) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+        }
+        if (locked !== 'h') return;
+
+        const directional = dx * dir;
+        if (directional <= 0) {
+          bubbleEl.style.transform = 'translateX(0px)';
+          iconEl.style.opacity = '0';
+          iconEl.style.transform = 'scale(0.5)';
+          iconEl.classList.remove('ready');
+          ready = false;
+          return;
+        }
+
+        if (e.cancelable) e.preventDefault();
+        const absMove = Math.min(REPLY_MAX_DRAG, directional * 0.72);
+        const clamped = absMove * dir;
+        bubbleEl.style.transform = `translateX(${clamped}px)`;
+
+        const progress = Math.min(1, absMove / REPLY_THRESHOLD);
+        iconEl.style.opacity = String(progress);
+        iconEl.style.transform = `scale(${0.5 + 0.5 * progress})`;
+
+        const nowReady = absMove >= REPLY_THRESHOLD;
+        if (nowReady && !ready) {
+          ready = true;
+          iconEl.classList.add('ready');
+          if (navigator.vibrate) navigator.vibrate(15);
+        } else if (!nowReady && ready) {
+          ready = false;
+          iconEl.classList.remove('ready');
+        }
+      }, { passive: false });
+
+      function finishSwipe(cancelled) {
+        if (!tracking) return;
+        const shouldReply = !cancelled && ready && locked === 'h';
+        tracking = false;
+        ready = false;
+        locked = null;
+
+        bubbleEl.style.transition = 'transform 0.18s ease-out';
+        bubbleEl.style.transform = 'translateX(0px)';
+        iconEl.style.transition = 'opacity 0.18s ease-out, transform 0.18s ease-out';
+        iconEl.style.opacity = '0';
+        iconEl.style.transform = 'scale(0.5)';
+        iconEl.classList.remove('ready');
+
+        if (shouldReply) {
+          setReplyTarget(who, cleanBody);
+        }
+      }
+
+      rowEl.addEventListener('touchend', () => finishSwipe(false), { passive: true });
+      rowEl.addEventListener('touchcancel', () => finishSwipe(true), { passive: true });
+    }
+
     function addBubble(text, type) {
-      const el = document.createElement('div');
-      el.className = `msg ${type}`;
-      el.textContent = text;
-      messagesDiv.appendChild(el);
+      if (type === 'system') {
+        const el = document.createElement('div');
+        el.className = 'msg system';
+        el.textContent = text;
+        messagesDiv.appendChild(el);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        return { body: text, replyTo: null };
+      }
+
+      const parsed = parseReply(text, type);
+      const rowEl = document.createElement('div');
+      rowEl.className = `msg-row ${type}`;
+
+      const iconEl = document.createElement('div');
+      iconEl.className = 'reply-icon';
+      iconEl.textContent = '↩';
+
+      const bubbleEl = document.createElement('div');
+      bubbleEl.className = `msg ${type}`;
+
+      if (parsed.replyTo) {
+        const quoteEl = document.createElement('div');
+        quoteEl.className = 'reply-quote';
+
+        const qWho = document.createElement('div');
+        qWho.className = 'reply-quote-who';
+        qWho.textContent = parsed.replyTo.who === 'me' ? 'তুমি' : 'Stranger';
+
+        const qText = document.createElement('div');
+        qText.className = 'reply-quote-text';
+        qText.textContent = parsed.replyTo.snippet;
+
+        quoteEl.appendChild(qWho);
+        quoteEl.appendChild(qText);
+        quoteEl.addEventListener('click', () => jumpToQuotedMessage(parsed.replyTo));
+        bubbleEl.appendChild(quoteEl);
+      }
+
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'msg-body';
+      bodyEl.textContent = parsed.body;
+      bubbleEl.appendChild(bodyEl);
+
+      const replyBtn = document.createElement('button');
+      replyBtn.type = 'button';
+      replyBtn.className = 'reply-trigger';
+      replyBtn.title = 'রিপ্লাই দাও';
+      replyBtn.setAttribute('aria-label', 'রিপ্লাই দাও');
+      replyBtn.textContent = '↩';
+      replyBtn.addEventListener('click', () => setReplyTarget(type, parsed.body));
+
+      rowEl.appendChild(iconEl);
+      rowEl.appendChild(bubbleEl);
+      rowEl.appendChild(replyBtn);
+
+      attachSwipeReply(rowEl, bubbleEl, iconEl, type, parsed.body);
+
+      renderedMessages.push({ who: type, body: parsed.body, rowEl });
+      messagesDiv.appendChild(rowEl);
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      return parsed;
     }
 
     function loadSavedChat() {
@@ -351,14 +730,24 @@
       savedList.innerHTML = '';
       data.items.forEach((item) => {
         const row = document.createElement('div');
-        row.textContent = `${item.who === 'me' ? 'তুমি' : 'Stranger'}: ${item.text}`;
+        const whoLabel = item.who === 'me' ? 'তুমি' : 'Stranger';
+        if (item.replyTo && item.replyTo.snippet) {
+          row.textContent = `${whoLabel} (↩ "${item.replyTo.snippet}"): ${item.text}`;
+        } else {
+          row.textContent = `${whoLabel}: ${item.text}`;
+        }
         savedList.appendChild(row);
       });
     }
 
     function setControlsForState(newState) {
       state = newState;
+      chatScreen.dataset.state = newState;
       typingIndicator.textContent = '';
+
+      if (newState !== 'chatting') {
+        clearReply();
+      }
 
       if (newState === 'searching') {
         nextBtn.disabled = true;
@@ -389,7 +778,7 @@
     }
 
     function startNewSearch() {
-      messagesDiv.innerHTML = '';
+      resetMessages();
       currentLog = [];
       setControlsForState('searching');
       socket.emit('find');
@@ -413,9 +802,15 @@
 
     homeBtn.addEventListener('click', () => {
       socket.emit('stop');
+      clearReply();
       chatScreen.classList.add('hidden');
       gateScreen.classList.remove('hidden');
       renderSavedBox();
+    });
+
+    cancelReplyBtn.addEventListener('click', () => {
+      clearReply();
+      if (state === 'chatting') msgInput.focus();
     });
 
     saveBtn.addEventListener('click', () => {
@@ -445,9 +840,24 @@
       if (state !== 'chatting') return;
       const text = msgInput.value.trim();
       if (!text) return;
-      socket.emit('message', text);
+
+      let payload = text;
+      if (replyTarget) {
+        const arrow = replyTarget.who === 'me' ? '↪' : '↩';
+        const snippet = makeSnippet(replyTarget.text, 50);
+        const header = `${arrow}「${snippet}」\n`;
+        const maxBody = 500 - header.length;
+        if (text.length > maxBody) {
+          addBubble(`রিপ্লাইসহ মেসেজ অনেক বড় হয়ে গেছে (সর্বোচ্চ ${maxBody} অক্ষর লেখো)।`, 'system');
+          return;
+        }
+        payload = header + text;
+      }
+
+      socket.emit('message', payload);
       socket.emit('typing', false);
       msgInput.value = '';
+      clearReply();
       msgInput.focus();
     });
 
@@ -479,21 +889,21 @@
     });
 
     socket.on('matched', () => {
-      messagesDiv.innerHTML = '';
+      resetMessages();
       currentLog = [];
       setControlsForState('chatting');
       addBubble('একজনের সাথে কানেক্ট হয়েছো! হ্যালো বলো।', 'system');
     });
 
     socket.on('message_sent', (text) => {
-      addBubble(text, 'me');
-      currentLog.push({ who: 'me', text });
+      const parsed = addBubble(text, 'me');
+      currentLog.push({ who: 'me', text: parsed.body, replyTo: parsed.replyTo });
     });
 
     socket.on('message', (text) => {
       typingIndicator.textContent = '';
-      addBubble(text, 'stranger');
-      currentLog.push({ who: 'stranger', text });
+      const parsed = addBubble(text, 'stranger');
+      currentLog.push({ who: 'stranger', text: parsed.body, replyTo: parsed.replyTo });
     });
 
     socket.on('typing', (isTyping) => {
