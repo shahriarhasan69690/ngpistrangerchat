@@ -2,26 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>NpiStrangers — Anonymous Chat</title>
   <link rel="icon" href="/logo.png" />
   <script data-goatcounter="https://npistrangers.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       background: #060c0a;
       color: #f8fafc;
-      height: 100vh;
-      height: 100dvh;
-      display: flex;
-      justify-content: center;
-      overflow: hidden;
     }
     .app {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
       width: 100%;
       max-width: 720px;
-      height: 100%;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
       background-color: #09110e;
@@ -29,7 +33,7 @@
       background-size: 20px 20px;
       border-left: 1px solid #13221d;
       border-right: 1px solid #13221d;
-      position: relative;
+      overflow: hidden;
     }
     .hidden { display: none !important; }
 
@@ -183,7 +187,8 @@
     }
     #gateScreen {
       flex: 1;
-      padding: 20px 24px 28px;
+      min-height: 0;
+      padding: 20px 24px calc(28px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -192,6 +197,7 @@
       text-align: center;
       gap: 14px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     #gateScreen h1 { font-size: 1.55rem; }
     .rules-box {
@@ -255,12 +261,16 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
+      overflow: hidden;
     }
     #messages {
       flex: 1;
+      min-height: 0;
       padding: 10px 14px 14px;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -271,6 +281,7 @@
       align-items: center;
       gap: 6px;
       width: 100%;
+      flex-shrink: 0;
       touch-action: pan-y;
     }
     .msg-row.me { justify-content: flex-end; }
@@ -339,6 +350,7 @@
     }
     .msg.system {
       align-self: center;
+      flex-shrink: 0;
       background: transparent;
       color: #94a39d;
       font-size: 0.86rem;
@@ -356,6 +368,7 @@
     /* Chat Over Card */
     .chat-over-card {
       align-self: center;
+      flex-shrink: 0;
       width: 100%;
       max-width: 360px;
       margin: 12px auto 6px;
@@ -548,6 +561,7 @@
     }
 
     #typingIndicator {
+      flex-shrink: 0;
       padding: 0 18px 6px;
       font-size: 0.82rem;
       color: #34d399;
@@ -601,7 +615,7 @@
 
     /* Bottom Floating Composer Bar */
     #msgForm {
-      margin: 0 10px 10px;
+      margin: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
       padding: 6px;
       background: rgba(19, 32, 27, 0.95);
       border: 1px solid rgba(52, 211, 153, 0.14);
@@ -611,6 +625,8 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      position: relative;
+      z-index: 20;
     }
     #nextBtn {
       background: #ffffff;
@@ -783,6 +799,7 @@
     const REPLY_MAX_DRAG = 74;
     const REPLY_REGEX = /^([↩↪])「([^\n」]{1,150})」[\s]*([\s\S]+)$/;
     const ALLOWED_REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
+    const IS_DESKTOP = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     let state = 'idle';
     let currentLog = [];
@@ -795,7 +812,9 @@
     let lastReceivedId = 0;
     let lastAckedSeenId = 0;
     let partnerSeenUpTo = 0;
+    let lastVvHeight = 0;
 
+    const appEl = document.querySelector('.app');
     const headerTitle = document.getElementById('headerTitle');
     const onlineCount = document.getElementById('onlineCount');
     const menuWrap = document.getElementById('menuWrap');
@@ -827,6 +846,35 @@
     const viewSavedBtn = document.getElementById('viewSavedBtn');
     const clearSavedBtn = document.getElementById('clearSavedBtn');
     const savedList = document.getElementById('savedList');
+
+    function isNearBottom() {
+      return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 120;
+    }
+
+    function syncViewportHeight() {
+      if (!appEl) return;
+      const wasNearBottom = !chatScreen.classList.contains('hidden') && isNearBottom();
+      const vv = window.visualViewport;
+
+      if (vv && vv.height > 100 && Math.abs((vv.scale || 1) - 1) < 0.05) {
+        const nextTop = Math.max(0, Math.round(vv.offsetTop));
+        const nextHeight = Math.round(vv.height);
+        if (lastVvHeight && Math.abs(nextHeight - lastVvHeight) > 40) {
+          closeReactionPicker();
+        }
+        appEl.style.top = `${nextTop}px`;
+        appEl.style.bottom = 'auto';
+        appEl.style.height = `${nextHeight}px`;
+        if (lastVvHeight && nextHeight < lastVvHeight && wasNearBottom) {
+          messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        lastVvHeight = nextHeight;
+      } else {
+        appEl.style.top = '0px';
+        appEl.style.bottom = '0px';
+        appEl.style.height = 'auto';
+      }
+    }
 
     function setHeaderStatus(text) {
       headerTitle.textContent = text;
@@ -886,10 +934,6 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    function isNearBottom() {
-      return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 120;
-    }
-
     function makeSnippet(text, max = 50) {
       const clean = String(text || '')
         .replace(/[\r\n]+/g, ' ')
@@ -939,14 +983,17 @@
       reactionPicker.style.visibility = 'hidden';
       reactionPicker.classList.remove('hidden');
 
+      const vv = window.visualViewport;
+      const vpTop = vv ? vv.offsetTop : 0;
+      const vpHeight = vv ? vv.height : window.innerHeight;
       const anchorRect = anchorEl.getBoundingClientRect();
       const pickerRect = reactionPicker.getBoundingClientRect();
 
       let top = anchorRect.top - pickerRect.height - 8;
-      if (top < 72) {
+      if (top < vpTop + 72) {
         top = anchorRect.bottom + 8;
       }
-      top = Math.max(8, Math.min(top, window.innerHeight - pickerRect.height - 8));
+      top = Math.max(vpTop + 8, Math.min(top, vpTop + vpHeight - pickerRect.height - 8));
 
       let left = anchorRect.left + anchorRect.width / 2 - pickerRect.width / 2;
       left = Math.max(8, Math.min(left, window.innerWidth - pickerRect.width - 8));
@@ -1052,6 +1099,7 @@
       replyBarText.textContent = makeSnippet(text, 80);
       replyBar.classList.remove('hidden');
       msgInput.focus();
+      setTimeout(syncViewportHeight, 120);
     }
 
     function clearReply() {
@@ -1379,7 +1427,7 @@
         saveBtn.disabled = currentLog.length === 0;
         msgInput.disabled = false;
         sendBtn.disabled = false;
-        msgInput.focus();
+        if (IS_DESKTOP) msgInput.focus();
       } else {
         nextBtn.disabled = false;
         nextBtn.textContent = 'Next';
@@ -1398,6 +1446,7 @@
       setHeaderStatus('Searching...');
       setControlsForState('searching');
       socket.emit('find');
+      syncViewportHeight();
     }
 
     function goHome() {
@@ -1414,6 +1463,7 @@
       gateScreen.classList.remove('hidden');
       setHeaderStatus('NpiStrangers');
       renderSavedBox();
+      syncViewportHeight();
     }
 
     menuBtn.addEventListener('click', (e) => {
@@ -1448,12 +1498,43 @@
     });
 
     window.addEventListener('resize', () => {
-      closeReactionPicker();
       closeMenu();
+      syncViewportHeight();
     });
 
-    document.addEventListener('visibilitychange', () => maybeSendSeen());
-    window.addEventListener('focus', () => maybeSendSeen());
+    window.addEventListener('orientationchange', () => {
+      closeReactionPicker();
+      closeMenu();
+      setTimeout(syncViewportHeight, 150);
+    });
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportHeight);
+      window.visualViewport.addEventListener('scroll', syncViewportHeight);
+    }
+
+    msgInput.addEventListener('focus', () => {
+      window.scrollTo(0, 0);
+      setTimeout(syncViewportHeight, 120);
+      setTimeout(syncViewportHeight, 350);
+    });
+
+    msgInput.addEventListener('blur', () => {
+      window.scrollTo(0, 0);
+      setTimeout(syncViewportHeight, 120);
+      setTimeout(syncViewportHeight, 350);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      syncViewportHeight();
+      maybeSendSeen();
+    });
+
+    window.addEventListener('focus', () => {
+      syncViewportHeight();
+      maybeSendSeen();
+    });
+
     messagesDiv.addEventListener('scroll', () => {
       closeReactionPicker();
       closeMenu();
@@ -1482,7 +1563,7 @@
 
     cancelReplyBtn.addEventListener('click', () => {
       clearReply();
-      if (state === 'chatting') msgInput.focus();
+      if (state === 'chatting' && IS_DESKTOP) msgInput.focus();
     });
 
     saveBtn.addEventListener('click', () => {
@@ -1574,6 +1655,8 @@
       setHeaderStatus('Stranger');
       setControlsForState('chatting');
       addBubble('Connected to a stranger! Say hi.', 'system');
+      window.scrollTo(0, 0);
+      syncViewportHeight();
     });
 
     socket.on('message_sent', (raw) => {
@@ -1654,6 +1737,7 @@
     });
 
     renderSavedBox();
+    syncViewportHeight();
   </script>
 </body>
 </html>
