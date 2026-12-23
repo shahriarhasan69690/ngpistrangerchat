@@ -20,12 +20,15 @@ const waitingQueue = [];
 const pairs = new Map();
 const socketRoom = new Map();
 const roomHistory = new Map();
+const roomMeta = new Map();
 const reportedRooms = new Set();
 
 const URL_REGEX = /(https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(com|net|org|bd|xyz|io|me|info|tk|top|site|link|gg|ly|app|live)\b/i;
 const BD_PHONE_REGEX = /(?:\+?88)?01[3-9]\d{7,9}/;
 const REPLY_HEADER_REGEX = /^([↩↪]「[^\n」]{1,150}」\s*)([\s\S]*)$/;
 const MAX_DIGITS = 6;
+const ALLOWED_REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
+const ALLOWED_REACTION_SET = new Set(ALLOWED_REACTIONS);
 
 // Ekhane nijer moto word/phrase add ba remove korte parbi (quote + comma diye)
 const BANNED_EN_WORDS = [
@@ -142,6 +145,7 @@ function leaveCurrentChat(socket, notifyPartner = true) {
 
   if (roomId) {
     roomHistory.delete(roomId);
+    roomMeta.delete(roomId);
     for (const key of reportedRooms) {
       if (key.startsWith(roomId + ':')) reportedRooms.delete(key);
     }
@@ -163,6 +167,12 @@ function tryMatch(socket) {
     socketRoom.set(socket.id, roomId);
     socketRoom.set(partner.id, roomId);
     roomHistory.set(roomId, []);
+    roomMeta.set(roomId, {
+      nextId: 1,
+      lastSentId: new Map(),
+      seenUpTo: new Map(),
+      reactions: new Map()
+    });
 
     socket.emit('matched');
     partner.emit('matched');
@@ -199,6 +209,7 @@ async function sendReportToTelegram(reportText) {
 io.on('connection', (socket) => {
   broadcastOnline();
   let msgTimestamps = [];
+  let reactTimestamps = [];
 
   socket.on('find', () => {
     leaveCurrentChat(socket, true);
@@ -233,14 +244,90 @@ io.on('connection', (socket) => {
       return;
     }
 
+    const meta = roomMeta.get(roomId);
+    const msgId = meta ? meta.nextId++ : 0;
+    if (meta) {
+      meta.lastSentId.set(socket.id, msgId);
+    }
+
     const history = roomHistory.get(roomId);
     if (history) {
       history.push({ from: socket.id, text, time: new Date().toISOString() });
       if (history.length > 50) history.shift();
     }
 
-    socket.emit('message_sent', text);
-    partner.emit('message', text);
+    socket.emit('message_sent', { id: msgId, text });
+    partner.emit('message', { id: msgId, text });
+  });
+
+  socket.on('react', (payload) => {
+    if (!payload || typeof payload !== 'object') return;
+    const partner = pairs.get(socket.id);
+    const roomId = socketRoom.get(socket.id);
+    if (!partner || !partner.connected || !roomId) return;
+
+    const meta = roomMeta.get(roomId);
+    if (!meta) return;
+
+    const msgId = Number(payload.id);
+    if (!Number.isInteger(msgId) || msgId < 1 || msgId >= meta.nextId) return;
+
+    const emoji = payload.emoji === null || payload.emoji === '' ? '' : String(payload.emoji);
+    if (emoji && !ALLOWED_REACTION_SET.has(emoji)) return;
+
+    const now = Date.now();
+    reactTimestamps = reactTimestamps.filter((t) => now - t < 1000);
+    if (reactTimestamps.length >= 8) return;
+    reactTimestamps.push(now);
+
+    let bySocket = meta.reactions.get(msgId);
+    const prevMine = bySocket ? bySocket[socket.id] || null : null;
+    if (!emoji && !prevMine) return;
+
+    if (!bySocket) {
+      bySocket = {};
+      meta.reactions.set(msgId, bySocket);
+      if (meta.reactions.size > 200) {
+        const oldestKey = meta.reactions.keys().next().value;
+        meta.reactions.delete(oldestKey);
+      }
+    }
+
+    if (!emoji || prevMine === emoji) {
+      delete bySocket[socket.id];
+    } else {
+      bySocket[socket.id] = emoji;
+    }
+
+    const myEmoji = bySocket[socket.id] || null;
+    const partnerEmoji = bySocket[partner.id] || null;
+
+    if (!myEmoji && !partnerEmoji) {
+      meta.reactions.delete(msgId);
+    }
+
+    socket.emit('message_reaction', { id: msgId, mine: myEmoji, theirs: partnerEmoji });
+    partner.emit('message_reaction', { id: msgId, mine: partnerEmoji, theirs: myEmoji });
+  });
+
+  socket.on('seen', (rawId) => {
+    const partner = pairs.get(socket.id);
+    const roomId = socketRoom.get(socket.id);
+    if (!partner || !partner.connected || !roomId) return;
+
+    const meta = roomMeta.get(roomId);
+    if (!meta) return;
+
+    const msgId = Number(rawId);
+    const maxPartnerMsgId = meta.lastSentId.get(partner.id) || 0;
+    if (!Number.isInteger(msgId) || msgId < 1 || maxPartnerMsgId < 1) return;
+
+    const safeId = Math.min(msgId, maxPartnerMsgId);
+    const prevSeen = meta.seenUpTo.get(socket.id) || 0;
+    if (safeId <= prevSeen) return;
+
+    meta.seenUpTo.set(socket.id, safeId);
+    partner.emit('messages_seen', safeId);
   });
 
   socket.on('typing', (isTyping) => {
