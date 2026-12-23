@@ -10,12 +10,13 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: #0f172a;
+      background: #060c0a;
       color: #f8fafc;
       height: 100vh;
       height: 100dvh;
       display: flex;
       justify-content: center;
+      overflow: hidden;
     }
     .app {
       width: 100%;
@@ -23,36 +24,153 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      background: #111827;
-      border-left: 1px solid #1f2937;
-      border-right: 1px solid #1f2937;
+      background-color: #09110e;
+      background-image: radial-gradient(rgba(16, 185, 129, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border-left: 1px solid #13221d;
+      border-right: 1px solid #13221d;
+      position: relative;
     }
+    .hidden { display: none !important; }
+
+    /* Floating Header */
     header {
-      padding: 12px 16px;
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
+      margin: 10px 12px 6px;
+      padding: 10px 10px 10px 14px;
+      background: rgba(19, 32, 27, 0.94);
+      border: 1px solid rgba(52, 211, 153, 0.14);
+      border-radius: 20px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 50;
     }
-    .brand {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #f8fafc;
+    .header-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
     }
     .header-logo {
-      width: 32px;
-      height: 32px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       object-fit: contain;
       background: #ffffff;
       padding: 2px;
       flex-shrink: 0;
     }
+    .header-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    #headerTitle {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+
+    /* 3-Dot Menu */
+    .menu-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .menu-btn {
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .menu-btn:hover,
+    .menu-btn[aria-expanded="true"] {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .menu-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 176px;
+      background: #14221d;
+      border: 1px solid #264037;
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 200;
+    }
+    .menu-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.12s;
+    }
+    .menu-item:hover:not(:disabled),
+    .menu-item:active:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .menu-item:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+    .menu-item.warn { color: #fbbf24; }
+    .menu-icon {
+      width: 18px;
+      text-align: center;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+    .menu-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 3px 8px;
+    }
+
+    /* Gate / Home Screen */
     .hero-logo {
       width: 88px;
       height: 88px;
@@ -63,23 +181,9 @@
       border: 2px solid #10b981;
       flex-shrink: 0;
     }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.82rem;
-      background: #0f172a;
-      padding: 5px 10px;
-      border-radius: 999px;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
-    .hidden { display: none !important; }
-
     #gateScreen {
       flex: 1;
-      padding: 20px 24px;
+      padding: 20px 24px 28px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -93,9 +197,9 @@
     .rules-box {
       width: 100%;
       max-width: 440px;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
+      background: rgba(19, 32, 27, 0.94);
+      border: 1px solid #264037;
+      border-radius: 16px;
       padding: 16px;
       text-align: left;
       font-size: 0.92rem;
@@ -113,7 +217,7 @@
     .check-row input { width: 18px; height: 18px; accent-color: #10b981; }
     .btn {
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 10px 16px;
       font-size: 0.95rem;
       font-weight: 600;
@@ -121,17 +225,16 @@
       transition: opacity 0.15s;
     }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: #10b981; color: #052e16; padding: 12px 26px; }
-    .btn-secondary { background: #334155; color: #f8fafc; }
+    .btn-primary { background: #10b981; color: #052e16; padding: 12px 28px; border-radius: 999px; }
+    .btn-secondary { background: #1f332c; color: #f8fafc; }
     .btn-danger { background: #dc2626; color: #fff; }
-    .btn-warn { background: #d97706; color: #fff; }
 
     #savedBox {
       width: 100%;
       max-width: 440px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
+      background: rgba(19, 32, 27, 0.94);
+      border: 1px solid #264037;
+      border-radius: 14px;
       padding: 12px;
       font-size: 0.88rem;
       text-align: left;
@@ -146,24 +249,16 @@
       color: #cbd5e1;
     }
 
+    /* Chat Screen */
     #chatScreen {
       flex: 1;
       display: flex;
       flex-direction: column;
       min-height: 0;
     }
-    .toolbar {
-      padding: 8px 12px;
-      background: #0f172a;
-      border-bottom: 1px solid #1f2937;
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .toolbar .btn { padding: 7px 11px; font-size: 0.82rem; }
     #messages {
       flex: 1;
-      padding: 14px;
+      padding: 10px 14px 14px;
       overflow-y: auto;
       overflow-x: hidden;
       display: flex;
@@ -188,7 +283,7 @@
       width: 30px;
       height: 30px;
       border-radius: 50%;
-      background: #334155;
+      background: #1f332c;
       color: #f8fafc;
       display: flex;
       align-items: center;
@@ -223,7 +318,7 @@
       z-index: 1;
       max-width: 100%;
       padding: 9px 13px;
-      border-radius: 14px;
+      border-radius: 16px;
       font-size: 0.96rem;
       line-height: 1.45;
       word-wrap: break-word;
@@ -232,28 +327,71 @@
     .msg.me {
       background: #10b981;
       color: #052e16;
-      border-bottom-right-radius: 4px;
+      border-bottom-right-radius: 5px;
       cursor: pointer;
     }
     .msg.stranger {
-      background: #1e293b;
+      background: #162620;
       color: #f8fafc;
-      border: 1px solid #334155;
-      border-bottom-left-radius: 4px;
+      border: 1px solid #264037;
+      border-bottom-left-radius: 5px;
       cursor: pointer;
     }
     .msg.system {
       align-self: center;
       background: transparent;
-      color: #94a3b8;
-      font-size: 0.84rem;
+      color: #94a39d;
+      font-size: 0.86rem;
       text-align: center;
       max-width: 95%;
       padding: 4px 8px;
       cursor: default;
     }
-    .msg-body {
-      white-space: pre-wrap;
+    .msg.system.alert {
+      color: #f87171;
+      font-weight: 500;
+    }
+    .msg-body { white-space: pre-wrap; }
+
+    /* Chat Over Card */
+    .chat-over-card {
+      align-self: center;
+      width: 100%;
+      max-width: 360px;
+      margin: 12px auto 6px;
+      padding: 20px 16px;
+      background: rgba(19, 32, 27, 0.94);
+      border: 1px solid rgba(52, 211, 153, 0.14);
+      border-radius: 20px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chat-over-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+    .chat-over-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .chat-over-actions .btn {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+    }
+    .btn-card-home {
+      background: #0d1814;
+      color: #f1f5f9;
+      border: 1px solid #264037;
+    }
+    .btn-card-new {
+      background: #10b981;
+      color: #052e16;
     }
 
     .msg-meta {
@@ -275,8 +413,8 @@
       z-index: 2;
     }
     .reaction-pill {
-      border: 1px solid #334155;
-      background: #1e293b;
+      border: 1px solid #264037;
+      background: #162620;
       color: #f8fafc;
       border-radius: 999px;
       padding: 1px 6px;
@@ -294,15 +432,13 @@
 
     .msg-status {
       font-size: 0.7rem;
-      color: #94a3b8;
+      color: #8fa39b;
       line-height: 1.1;
       white-space: nowrap;
       user-select: none;
       padding-right: 2px;
     }
-    .msg-status.seen {
-      color: #38bdf8;
-    }
+    .msg-status.seen { color: #38bdf8; }
 
     .reply-quote {
       border-radius: 8px;
@@ -318,7 +454,7 @@
       color: #052e16;
     }
     .msg.stranger .reply-quote {
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(9, 17, 14, 0.6);
       border-left: 3px solid #10b981;
       color: #cbd5e1;
     }
@@ -350,8 +486,8 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      border: 1px solid #334155;
-      background: #1e293b;
+      border: 1px solid #264037;
+      background: #162620;
       color: #cbd5e1;
       font-size: 0.85rem;
       cursor: pointer;
@@ -360,7 +496,7 @@
       justify-content: center;
       transition: background 0.15s, color 0.15s;
     }
-    .action-trigger:hover { background: #334155; color: #f8fafc; }
+    .action-trigger:hover { background: #1f332c; color: #f8fafc; }
     @media (hover: hover) and (pointer: fine) {
       #chatScreen[data-state="chatting"] .msg-actions { display: inline-flex; }
       #chatScreen[data-state="chatting"] .msg-row:hover .msg-actions { opacity: 1; }
@@ -373,10 +509,10 @@
       align-items: center;
       gap: 2px;
       padding: 5px 8px;
-      background: #1e293b;
-      border: 1px solid #475569;
+      background: #162620;
+      border: 1px solid #35584c;
       border-radius: 999px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
     .rx-btn {
       width: 36px;
@@ -394,7 +530,7 @@
     }
     .rx-btn:hover,
     .rx-btn:active {
-      background: #334155;
+      background: #243b33;
       transform: scale(1.18);
     }
     .rx-btn.active {
@@ -412,9 +548,9 @@
     }
 
     #typingIndicator {
-      padding: 0 16px 6px;
+      padding: 0 18px 6px;
       font-size: 0.82rem;
-      color: #10b981;
+      color: #34d399;
       min-height: 20px;
     }
 
@@ -423,10 +559,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      margin: 0 12px 6px;
       padding: 8px 12px;
-      background: #0f172a;
-      border-top: 1px solid #334155;
+      background: rgba(19, 32, 27, 0.96);
+      border: 1px solid #264037;
       border-left: 3px solid #10b981;
+      border-radius: 14px;
       flex-shrink: 0;
     }
     .reply-bar-info {
@@ -449,7 +587,7 @@
     #cancelReplyBtn {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: #94a39d;
       font-size: 1.15rem;
       padding: 4px 8px;
       cursor: pointer;
@@ -457,43 +595,118 @@
       flex-shrink: 0;
     }
     #cancelReplyBtn:hover {
-      background: #1e293b;
+      background: #1f332c;
       color: #f8fafc;
     }
 
+    /* Bottom Floating Composer Bar */
     #msgForm {
-      padding: 10px 12px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
+      margin: 0 10px 10px;
+      padding: 6px;
+      background: rgba(19, 32, 27, 0.95);
+      border: 1px solid rgba(52, 211, 153, 0.14);
+      border-radius: 999px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
     }
+    #nextBtn {
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 68px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    #nextBtn:active:not(:disabled) { transform: scale(0.96); }
+    #nextBtn:disabled { opacity: 0.52; cursor: not-allowed; }
     #msgInput {
       flex: 1;
-      background: #0f172a;
+      min-width: 0;
+      background: rgba(8, 17, 14, 0.72);
       color: #f8fafc;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.96rem;
+      border: 1px solid rgba(52, 211, 153, 0.1);
+      border-radius: 999px;
+      padding: 11px 15px;
+      font-size: 0.95rem;
       outline: none;
     }
+    #msgInput::placeholder { color: #71857e; }
     #msgInput:focus { border-color: #10b981; }
-    #sendBtn { background: #10b981; color: #052e16; }
+    #msgInput:disabled { opacity: 0.6; }
+    #sendBtn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: #10b981;
+      color: #052e16;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    #sendBtn:active:not(:disabled) { transform: scale(0.94); }
+    #sendBtn:disabled { opacity: 0.42; cursor: not-allowed; }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
-      <div class="brand"><img src="/logo.png" alt="Logo" class="header-logo" /> NpiStrangers</div>
-      <div class="badge"><span class="dot"></span><span id="onlineCount">Online: 0</span></div>
+      <div class="header-left">
+        <img src="/logo.png" alt="Logo" class="header-logo" />
+        <div class="header-info">
+          <div id="headerTitle">NpiStrangers</div>
+          <div class="online-line"><span class="dot"></span><span id="onlineCount">0 online</span></div>
+        </div>
+      </div>
+
+      <div id="menuWrap" class="menu-wrap hidden">
+        <button id="menuBtn" type="button" class="menu-btn" aria-label="Chat options" aria-expanded="false" aria-haspopup="menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
+        </button>
+
+        <div id="menuDropdown" class="menu-dropdown hidden" role="menu">
+          <button id="stopBtn" type="button" class="menu-item" role="menuitem">
+            <span class="menu-icon">■</span>
+            <span>Stop</span>
+          </button>
+          <button id="saveBtn" type="button" class="menu-item" role="menuitem" disabled>
+            <span class="menu-icon">💾</span>
+            <span>Save (24h)</span>
+          </button>
+          <button id="reportBtn" type="button" class="menu-item warn" role="menuitem" disabled>
+            <span class="menu-icon">⚑</span>
+            <span>Report</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button id="homeBtn" type="button" class="menu-item" role="menuitem">
+            <span class="menu-icon">⌂</span>
+            <span>Home</span>
+          </button>
+        </div>
+      </div>
     </header>
 
     <main id="gateScreen">
       <img src="/logo.png" alt="College Logo" class="hero-logo" />
       <h1>NpiStrangers</h1>
-      <p style="color:#94a3b8; font-size:0.95rem; max-width:420px;">
+      <p style="color:#94a39d; font-size:0.95rem; max-width:420px;">
         Anonymous 1-on-1 text chat — no account or login needed.
       </p>
 
@@ -520,8 +733,8 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
           <strong>Last Saved Chat (24h)</strong>
           <div style="display:flex; gap:6px;">
-            <button id="viewSavedBtn" class="btn btn-secondary" style="padding:4px 8px; font-size:0.78rem;">View</button>
-            <button id="clearSavedBtn" class="btn btn-danger" style="padding:4px 8px; font-size:0.78rem;">Delete</button>
+            <button id="viewSavedBtn" type="button" class="btn btn-secondary" style="padding:4px 10px; font-size:0.78rem; border-radius:8px;">View</button>
+            <button id="clearSavedBtn" type="button" class="btn btn-danger" style="padding:4px 10px; font-size:0.78rem; border-radius:8px;">Delete</button>
           </div>
         </div>
         <div id="savedList" class="hidden"></div>
@@ -529,14 +742,6 @@
     </main>
 
     <section id="chatScreen" class="hidden" data-state="idle">
-      <div class="toolbar">
-        <button id="nextBtn" class="btn btn-primary">Next</button>
-        <button id="stopBtn" class="btn btn-secondary">Stop</button>
-        <button id="saveBtn" class="btn btn-secondary" disabled>Save (24h)</button>
-        <button id="reportBtn" class="btn btn-warn" disabled>Report</button>
-        <button id="homeBtn" class="btn btn-secondary">Home</button>
-      </div>
-
       <div id="messages"></div>
       <div id="typingIndicator"></div>
 
@@ -549,8 +754,14 @@
       </div>
 
       <form id="msgForm">
+        <button id="nextBtn" type="button" aria-label="Next stranger">Next</button>
         <input id="msgInput" type="text" enterkeyhint="send" placeholder="Type a message..." maxlength="500" autocomplete="off" disabled />
-        <button id="sendBtn" type="submit" class="btn" disabled>Send</button>
+        <button id="sendBtn" type="submit" aria-label="Send message" disabled>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 2L11 13" />
+            <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+          </svg>
+        </button>
       </form>
     </section>
   </div>
@@ -585,7 +796,12 @@
     let lastAckedSeenId = 0;
     let partnerSeenUpTo = 0;
 
+    const headerTitle = document.getElementById('headerTitle');
     const onlineCount = document.getElementById('onlineCount');
+    const menuWrap = document.getElementById('menuWrap');
+    const menuBtn = document.getElementById('menuBtn');
+    const menuDropdown = document.getElementById('menuDropdown');
+
     const gateScreen = document.getElementById('gateScreen');
     const ageCheck = document.getElementById('ageCheck');
     const startBtn = document.getElementById('startBtn');
@@ -611,6 +827,64 @@
     const viewSavedBtn = document.getElementById('viewSavedBtn');
     const clearSavedBtn = document.getElementById('clearSavedBtn');
     const savedList = document.getElementById('savedList');
+
+    function setHeaderStatus(text) {
+      headerTitle.textContent = text;
+    }
+
+    function closeMenu() {
+      menuDropdown.classList.add('hidden');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleMenu() {
+      const willOpen = menuDropdown.classList.contains('hidden');
+      closeReactionPicker();
+      if (willOpen) {
+        menuDropdown.classList.remove('hidden');
+        menuBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        closeMenu();
+      }
+    }
+
+    function removeChatOverCard() {
+      const existing = document.getElementById('chatOverCard');
+      if (existing) existing.remove();
+    }
+
+    function showChatOverCard() {
+      removeChatOverCard();
+      const card = document.createElement('div');
+      card.id = 'chatOverCard';
+      card.className = 'chat-over-card';
+
+      const title = document.createElement('div');
+      title.className = 'chat-over-title';
+      title.textContent = 'Chat over. Talk to someone new?';
+
+      const actions = document.createElement('div');
+      actions.className = 'chat-over-actions';
+
+      const cardHomeBtn = document.createElement('button');
+      cardHomeBtn.type = 'button';
+      cardHomeBtn.className = 'btn btn-card-home';
+      cardHomeBtn.textContent = 'Home';
+      cardHomeBtn.addEventListener('click', goHome);
+
+      const cardNewBtn = document.createElement('button');
+      cardNewBtn.type = 'button';
+      cardNewBtn.className = 'btn btn-card-new';
+      cardNewBtn.textContent = 'New chat';
+      cardNewBtn.addEventListener('click', startNewSearch);
+
+      actions.appendChild(cardHomeBtn);
+      actions.appendChild(cardNewBtn);
+      card.appendChild(title);
+      card.appendChild(actions);
+      messagesDiv.appendChild(card);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
 
     function isNearBottom() {
       return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 120;
@@ -650,6 +924,7 @@
 
     function openReactionPicker(msgId, anchorEl) {
       if (state !== 'chatting' || msgId === null) return;
+      closeMenu();
       if (activePickerMsgId === msgId && !reactionPicker.classList.contains('hidden')) {
         closeReactionPicker();
         return;
@@ -668,7 +943,7 @@
       const pickerRect = reactionPicker.getBoundingClientRect();
 
       let top = anchorRect.top - pickerRect.height - 8;
-      if (top < 64) {
+      if (top < 72) {
         top = anchorRect.bottom + 8;
       }
       top = Math.max(8, Math.min(top, window.innerHeight - pickerRect.height - 8));
@@ -770,6 +1045,7 @@
 
     function setReplyTarget(who, text) {
       if (state !== 'chatting') return;
+      closeMenu();
       closeReactionPicker();
       replyTarget = { who, text };
       replyBarWho.textContent = who === 'me' ? 'Replying to yourself' : 'Replying to Stranger';
@@ -843,6 +1119,7 @@
           if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
           locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
           closeReactionPicker();
+          closeMenu();
         }
         if (locked !== 'h') return;
 
@@ -915,10 +1192,10 @@
       return { id: null, text: String(raw || '') };
     }
 
-    function addBubble(text, type, msgId = null) {
+    function addBubble(text, type, msgId = null, isAlert = false) {
       if (type === 'system') {
         const el = document.createElement('div');
-        el.className = 'msg system';
+        el.className = isAlert ? 'msg system alert' : 'msg system';
         el.textContent = text;
         messagesDiv.appendChild(el);
         messagesDiv.scrollTop = messagesDiv.scrollHeight;
@@ -1088,7 +1365,7 @@
 
       if (newState === 'searching') {
         nextBtn.disabled = true;
-        nextBtn.textContent = 'Searching...';
+        nextBtn.textContent = '...';
         stopBtn.disabled = false;
         reportBtn.disabled = true;
         saveBtn.disabled = true;
@@ -1099,13 +1376,13 @@
         nextBtn.textContent = 'Next';
         stopBtn.disabled = false;
         reportBtn.disabled = false;
-        saveBtn.disabled = false;
+        saveBtn.disabled = currentLog.length === 0;
         msgInput.disabled = false;
         sendBtn.disabled = false;
         msgInput.focus();
       } else {
         nextBtn.disabled = false;
-        nextBtn.textContent = 'New Chat';
+        nextBtn.textContent = 'Next';
         stopBtn.disabled = true;
         reportBtn.disabled = true;
         saveBtn.disabled = currentLog.length === 0;
@@ -1115,11 +1392,34 @@
     }
 
     function startNewSearch() {
+      closeMenu();
       resetMessages();
       currentLog = [];
+      setHeaderStatus('Searching...');
       setControlsForState('searching');
       socket.emit('find');
     }
+
+    function goHome() {
+      closeMenu();
+      closeReactionPicker();
+      clearReply();
+      if (state === 'chatting' || state === 'searching') {
+        socket.emit('stop');
+      }
+      state = 'idle';
+      chatScreen.dataset.state = 'idle';
+      chatScreen.classList.add('hidden');
+      menuWrap.classList.add('hidden');
+      gateScreen.classList.remove('hidden');
+      setHeaderStatus('NpiStrangers');
+      renderSavedBox();
+    }
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMenu();
+    });
 
     rxButtons.forEach((btn) => {
       btn.addEventListener('click', (e) => {
@@ -1132,20 +1432,31 @@
     });
 
     document.addEventListener('click', (e) => {
-      if (reactionPicker.classList.contains('hidden')) return;
-      if (e.target.closest('#reactionPicker')) return;
-      closeReactionPicker();
+      if (!reactionPicker.classList.contains('hidden') && !e.target.closest('#reactionPicker')) {
+        closeReactionPicker();
+      }
+      if (!menuDropdown.classList.contains('hidden') && !e.target.closest('#menuWrap')) {
+        closeMenu();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeReactionPicker();
+      if (e.key === 'Escape') {
+        closeReactionPicker();
+        closeMenu();
+      }
     });
 
-    window.addEventListener('resize', closeReactionPicker);
+    window.addEventListener('resize', () => {
+      closeReactionPicker();
+      closeMenu();
+    });
+
     document.addEventListener('visibilitychange', () => maybeSendSeen());
     window.addEventListener('focus', () => maybeSendSeen());
     messagesDiv.addEventListener('scroll', () => {
       closeReactionPicker();
+      closeMenu();
       maybeSendSeen();
     }, { passive: true });
 
@@ -1156,23 +1467,18 @@
     startBtn.addEventListener('click', () => {
       gateScreen.classList.add('hidden');
       chatScreen.classList.remove('hidden');
+      menuWrap.classList.remove('hidden');
       startNewSearch();
     });
 
     nextBtn.addEventListener('click', startNewSearch);
 
     stopBtn.addEventListener('click', () => {
+      closeMenu();
       socket.emit('stop');
     });
 
-    homeBtn.addEventListener('click', () => {
-      socket.emit('stop');
-      closeReactionPicker();
-      clearReply();
-      chatScreen.classList.add('hidden');
-      gateScreen.classList.remove('hidden');
-      renderSavedBox();
-    });
+    homeBtn.addEventListener('click', goHome);
 
     cancelReplyBtn.addEventListener('click', () => {
       clearReply();
@@ -1180,6 +1486,7 @@
     });
 
     saveBtn.addEventListener('click', () => {
+      closeMenu();
       if (currentLog.length === 0) return;
       try {
         const payload = {
@@ -1195,6 +1502,7 @@
     });
 
     reportBtn.addEventListener('click', () => {
+      closeMenu();
       if (state !== 'chatting') return;
       if (confirm('Report and end this chat?')) {
         socket.emit('report');
@@ -1248,17 +1556,22 @@
     });
 
     socket.on('online_count', (count) => {
-      onlineCount.textContent = `Online: ${count}`;
+      onlineCount.textContent = `${Number(count || 0).toLocaleString('en-US')} online`;
     });
 
     socket.on('searching', () => {
+      if (!gateScreen.classList.contains('hidden')) return;
+      removeChatOverCard();
+      setHeaderStatus('Searching...');
       setControlsForState('searching');
       addBubble('Looking for a stranger...', 'system');
     });
 
     socket.on('matched', () => {
+      if (!gateScreen.classList.contains('hidden')) return;
       resetMessages();
       currentLog = [];
+      setHeaderStatus('Stranger');
       setControlsForState('chatting');
       addBubble('Connected to a stranger! Say hi.', 'system');
     });
@@ -1267,6 +1580,7 @@
       const { id, text } = unpackMessageData(raw);
       const parsed = addBubble(text, 'me', id);
       currentLog.push({ who: 'me', text: parsed.body, replyTo: parsed.replyTo });
+      if (state === 'chatting') saveBtn.disabled = false;
     });
 
     socket.on('message', (raw) => {
@@ -1274,6 +1588,7 @@
       typingIndicator.textContent = '';
       const parsed = addBubble(text, 'stranger', id);
       currentLog.push({ who: 'stranger', text: parsed.body, replyTo: parsed.replyTo });
+      if (state === 'chatting') saveBtn.disabled = false;
       if (id !== null && id > lastReceivedId) {
         lastReceivedId = id;
         maybeSendSeen(true);
@@ -1311,23 +1626,31 @@
     });
 
     socket.on('partner_left', () => {
+      if (!gateScreen.classList.contains('hidden')) return;
+      setHeaderStatus('Stranger left');
       setControlsForState('idle');
-      addBubble('Stranger has left the chat.', 'system');
+      addBubble('Stranger left the chat.', 'system', null, true);
+      showChatOverCard();
     });
 
     socket.on('stopped', () => {
+      if (!gateScreen.classList.contains('hidden')) return;
+      setHeaderStatus('Chat stopped');
       setControlsForState('idle');
-      addBubble('Chat stopped.', 'system');
+      addBubble('Chat stopped.', 'system', null, true);
+      showChatOverCard();
     });
 
     socket.on('connect_error', () => {
+      if (!gateScreen.classList.contains('hidden')) return;
       addBubble('Waking up the server... Free server may take 30–60 seconds to start.', 'system');
     });
 
     socket.on('disconnect', () => {
       if (!gateScreen.classList.contains('hidden')) return;
+      setHeaderStatus('Disconnected');
       setControlsForState('idle');
-      addBubble('Disconnected from server. Reconnecting...', 'system');
+      addBubble('Disconnected from server. Reconnecting...', 'system', null, true);
     });
 
     renderSavedBox();
