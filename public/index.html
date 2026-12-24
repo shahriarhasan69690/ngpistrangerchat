@@ -1022,6 +1022,7 @@
     const IS_DESKTOP = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     let state = 'idle';
+    let chattingWithAi = false;
     let currentLog = [];
     let renderedMessages = [];
     let reactionState = new Map();
@@ -1071,6 +1072,14 @@
     const viewSavedBtn = document.getElementById('viewSavedBtn');
     const clearSavedBtn = document.getElementById('clearSavedBtn');
     const savedList = document.getElementById('savedList');
+
+    function partnerNameEn() {
+      return chattingWithAi ? 'AI Friend' : 'Stranger';
+    }
+
+    function partnerNameBn() {
+      return chattingWithAi ? 'এআই ফ্রেন্ড' : 'স্ট্রেঞ্জার';
+    }
 
     function isNearBottom() {
       return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 120;
@@ -1464,7 +1473,7 @@
       closeGameMenu();
       closeReactionPicker();
       replyTarget = { who, text };
-      replyBarWho.textContent = who === 'me' ? 'Replying to yourself' : 'Replying to Stranger';
+      replyBarWho.textContent = who === 'me' ? 'Replying to yourself' : `Replying to ${partnerNameEn()}`;
       replyBarText.textContent = makeSnippet(text, 80);
       replyBar.classList.remove('hidden');
       msgInput.focus();
@@ -1643,7 +1652,7 @@
 
         const qWho = document.createElement('div');
         qWho.className = 'reply-quote-who';
-        qWho.textContent = parsed.replyTo.who === 'me' ? 'You' : 'Stranger';
+        qWho.textContent = parsed.replyTo.who === 'me' ? 'You' : partnerNameEn();
 
         const qText = document.createElement('div');
         qText.className = 'reply-quote-text';
@@ -1766,7 +1775,7 @@
         if (item.who === 'game') {
           row.textContent = item.text;
         } else {
-          const whoLabel = item.who === 'me' ? 'You' : 'Stranger';
+          const whoLabel = item.who === 'me' ? 'You' : (item.who === 'ai' ? 'AI Friend' : 'Stranger');
           if (item.replyTo && item.replyTo.snippet) {
             row.textContent = `${whoLabel} (↩ "${item.replyTo.snippet}"): ${item.text}`;
           } else {
@@ -1823,6 +1832,7 @@
     function startNewSearch() {
       closeMenu();
       closeGameMenu();
+      chattingWithAi = false;
       resetMessages();
       currentLog = [];
       setHeaderStatus('Searching...');
@@ -1840,6 +1850,7 @@
         socket.emit('stop');
       }
       state = 'idle';
+      chattingWithAi = false;
       chatScreen.dataset.state = 'idle';
       chatScreen.classList.add('hidden');
       headerActions.classList.add('hidden');
@@ -2050,18 +2061,26 @@
     socket.on('searching', () => {
       if (!gateScreen.classList.contains('hidden')) return;
       removeChatOverCard();
+      chattingWithAi = false;
       setHeaderStatus('Searching...');
       setControlsForState('searching');
       addBubble('Looking for a stranger...', 'system');
     });
 
-    socket.on('matched', () => {
+    socket.on('matched', (info) => {
       if (!gateScreen.classList.contains('hidden')) return;
+      const isAi = Boolean(info && info.isAi);
+      chattingWithAi = isAi;
       resetMessages();
       currentLog = [];
-      setHeaderStatus('Stranger');
+      setHeaderStatus(isAi ? 'AI Friend' : 'Stranger');
       setControlsForState('chatting');
-      addBubble('Connected to a stranger! Say hi — or tap 🎲 to play!', 'system');
+      addBubble(
+        isAi
+          ? 'No one else is online right now — chatting with AI Friend! Tap Next anytime to find a real person, or 🎲 to play!'
+          : 'Connected to a stranger! Say hi — or tap 🎲 to play!',
+        'system'
+      );
       window.scrollTo(0, 0);
       syncViewportHeight();
     });
@@ -2077,7 +2096,7 @@
       const { id, text } = unpackMessageData(raw);
       typingIndicator.textContent = '';
       const parsed = addBubble(text, 'stranger', id);
-      currentLog.push({ who: 'stranger', text: parsed.body, replyTo: parsed.replyTo });
+      currentLog.push({ who: chattingWithAi ? 'ai' : 'stranger', text: parsed.body, replyTo: parsed.replyTo });
       if (state === 'chatting') saveBtn.disabled = false;
       if (id !== null && id > lastReceivedId) {
         lastReceivedId = id;
@@ -2115,11 +2134,11 @@
         }
         entry.badgeEl.className = 'tot-badge';
         entry.badgeEl.textContent = 'Waiting...';
-        entry.footerEl.textContent = '⏳ স্ট্রেঞ্জারের উত্তরের অপেক্ষায়...';
+        entry.footerEl.textContent = `⏳ ${partnerNameBn()}-এর উত্তরের অপেক্ষায়...`;
       } else if (data.status === 'partner_picked') {
         entry.badgeEl.className = 'tot-badge ready';
-        entry.badgeEl.textContent = 'Stranger ready!';
-        entry.footerEl.textContent = '👀 স্ট্রেঞ্জার পিক করেছে! দেখতে তুমিও একটা সিলেক্ট করো।';
+        entry.badgeEl.textContent = `${partnerNameEn()} ready!`;
+        entry.footerEl.textContent = `👀 ${partnerNameBn()} পিক করেছে! দেখতে তুমিও একটা সিলেক্ট করো।`;
       }
 
       if (wasNearBottom) {
@@ -2155,7 +2174,7 @@
 
         chosenBtn.classList.add('matched');
         otherBtn.classList.add('dimmed');
-        renderGameOption(chosenBtn, chosenTxt, 'তুমি • স্ট্রেঞ্জার', 'both');
+        renderGameOption(chosenBtn, chosenTxt, `তুমি • ${partnerNameBn()}`, 'both');
         renderGameOption(otherBtn, otherTxt);
 
         entry.badgeEl.className = 'tot-badge match';
@@ -2171,7 +2190,7 @@
         myBtn.classList.add('mine');
         theirBtn.classList.add('theirs');
         renderGameOption(myBtn, myTxt, 'তুমি', 'mine');
-        renderGameOption(theirBtn, theirTxt, 'স্ট্রেঞ্জার', 'theirs');
+        renderGameOption(theirBtn, theirTxt, partnerNameBn(), 'theirs');
 
         entry.badgeEl.className = 'tot-badge split';
         entry.badgeEl.textContent = 'ভিন্ন চয়েস 😄';
@@ -2187,7 +2206,7 @@
       const theirLogTxt = data.partnerPick === 'a' ? entry.a : entry.b;
       currentLog.push({
         who: 'game',
-        text: `[This or That] ${entry.q} You: ${myLogTxt} | Stranger: ${theirLogTxt}`
+        text: `[This or That] ${entry.q} You: ${myLogTxt} | ${partnerNameEn()}: ${theirLogTxt}`
       });
       if (state === 'chatting') saveBtn.disabled = false;
 
@@ -2219,7 +2238,7 @@
 
     socket.on('typing', (isTyping) => {
       if (state !== 'chatting') return;
-      typingIndicator.textContent = isTyping ? 'Stranger is typing...' : '';
+      typingIndicator.textContent = isTyping ? `${partnerNameEn()} is typing...` : '';
     });
 
     socket.on('system_notice', (text) => {
@@ -2228,6 +2247,7 @@
 
     socket.on('partner_left', () => {
       if (!gateScreen.classList.contains('hidden')) return;
+      chattingWithAi = false;
       setHeaderStatus('Stranger left');
       setControlsForState('idle');
       addBubble('Stranger left the chat.', 'system', null, true);
@@ -2236,9 +2256,11 @@
 
     socket.on('stopped', () => {
       if (!gateScreen.classList.contains('hidden')) return;
+      const leftMsg = chattingWithAi ? 'Chat with AI Friend stopped.' : 'Chat stopped.';
+      chattingWithAi = false;
       setHeaderStatus('Chat stopped');
       setControlsForState('idle');
-      addBubble('Chat stopped.', 'system', null, true);
+      addBubble(leftMsg, 'system', null, true);
       showChatOverCard();
     });
 
@@ -2249,6 +2271,7 @@
 
     socket.on('disconnect', () => {
       if (!gateScreen.classList.contains('hidden')) return;
+      chattingWithAi = false;
       setHeaderStatus('Disconnected');
       setControlsForState('idle');
       addBubble('Disconnected from server. Reconnecting...', 'system', null, true);
