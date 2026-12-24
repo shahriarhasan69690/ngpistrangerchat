@@ -30,6 +30,30 @@ const MAX_DIGITS = 6;
 const ALLOWED_REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
 const ALLOWED_REACTION_SET = new Set(ALLOWED_REACTIONS);
 
+// This or That (Secret Mutual Reveal) — Campus Life (8) + Deep Mood (8)
+// cat values: 'campus' | 'mood' — pore icchamoto add/remove korte parbi
+const THIS_OR_THAT_QUESTIONS = [
+  // Campus Life
+  { cat: 'campus', category: 'Campus Life', q: 'ক্লাসে বসার জায়গা:', a: 'ব্যাকবেঞ্চ', b: 'ফ্রন্টবেঞ্চ' },
+  { cat: 'campus', category: 'Campus Life', q: 'সকাল ৮টার ক্লাস:', a: 'ক্লাসে যাব', b: 'ঘুম + বাংক' },
+  { cat: 'campus', category: 'Campus Life', q: 'পরীক্ষার আগের রাত:', a: 'সারা রাত পড়া', b: 'আল্লাহ ভরসা' },
+  { cat: 'campus', category: 'Campus Life', q: 'কোনটা বেশি ভয়ংকর:', a: 'ভাইভা', b: 'লিখিত পরীক্ষা' },
+  { cat: 'campus', category: 'Campus Life', q: 'ফ্রি পিরিয়ডে:', a: 'টংয়ে চা-আড্ডা', b: 'রুমে ঘুম' },
+  { cat: 'campus', category: 'Campus Life', q: 'খাওয়ার স্ট্রাগল:', a: 'মেসের মিল', b: 'হোটেলের ভাত' },
+  { cat: 'campus', category: 'Campus Life', q: 'পড়া না পারলে:', a: 'সাইলেন্ট থাকা', b: 'ভুয়া অজুহাত' },
+  { cat: 'campus', category: 'Campus Life', q: 'মেইন টার্গেট:', a: 'ভালো CGPA', b: 'মাস্তি ও মেমোরি' },
+
+  // Deep Mood
+  { cat: 'mood', category: 'Deep Mood', q: 'আড্ডার নেশা:', a: 'চা', b: 'কফি' },
+  { cat: 'mood', category: 'Deep Mood', q: 'বিরিয়ানির যুদ্ধ:', a: 'কাচ্চি', b: 'তেহারি' },
+  { cat: 'mood', category: 'Deep Mood', q: 'ঘুমের রুটিন:', a: 'রাত জাগা পেঁচা', b: 'আর্লি বার্ড' },
+  { cat: 'mood', category: 'Deep Mood', q: 'সেরা আবহাওয়া:', a: 'বৃষ্টির দুপুর', b: 'শীতের রাত' },
+  { cat: 'mood', category: 'Deep Mood', q: 'মুভি মুড:', a: 'হরর/থ্রিলার', b: 'কমেডি/রোমান্টিক' },
+  { cat: 'mood', category: 'Deep Mood', q: 'খেলার টান:', a: 'ফুটবল', b: 'ক্রিকেট' },
+  { cat: 'mood', category: 'Deep Mood', q: 'কোনটা বেশি দরকার:', a: 'প্রচুর টাকা', b: 'মনের শান্তি' },
+  { cat: 'mood', category: 'Deep Mood', q: 'টাইম মেশিন পেলে:', a: 'অতীত বদলাব', b: 'ভবিষ্যৎ দেখব' }
+];
+
 // Ekhane nijer moto word/phrase add ba remove korte parbi (quote + comma diye)
 const BANNED_EN_WORDS = [
   'sex', 'sexy', 'porn', 'xxx', 'nude', 'fuck', 'bitch',
@@ -169,9 +193,14 @@ function tryMatch(socket) {
     roomHistory.set(roomId, []);
     roomMeta.set(roomId, {
       nextId: 1,
+      nextGameId: 1,
       lastSentId: new Map(),
       seenUpTo: new Map(),
-      reactions: new Map()
+      reactions: new Map(),
+      games: new Map(),
+      activeGameId: null,
+      usedGameIdx: new Set(),
+      lastGameStartAt: 0
     });
 
     socket.emit('matched');
@@ -258,6 +287,137 @@ io.on('connection', (socket) => {
 
     socket.emit('message_sent', { id: msgId, text });
     partner.emit('message', { id: msgId, text });
+  });
+
+  socket.on('tot_start', (payload) => {
+    const partner = pairs.get(socket.id);
+    const roomId = socketRoom.get(socket.id);
+    if (!partner || !partner.connected || !roomId) return;
+
+    const meta = roomMeta.get(roomId);
+    if (!meta || THIS_OR_THAT_QUESTIONS.length === 0) return;
+
+    const now = Date.now();
+    const currentGame = meta.activeGameId ? meta.games.get(meta.activeGameId) : null;
+    if (currentGame && !currentGame.revealed && now - currentGame.createdAt < 8000) {
+      socket.emit('system_notice', 'Finish the current question first (or wait a few seconds).');
+      return;
+    }
+    if (now - meta.lastGameStartAt < 1200) return;
+
+    const rawMode = payload && typeof payload === 'object' ? String(payload.mode || 'all') : 'all';
+    const safeMode = rawMode === 'campus' || rawMode === 'mood' ? rawMode : 'all';
+
+    const poolIndices = [];
+    for (let i = 0; i < THIS_OR_THAT_QUESTIONS.length; i++) {
+      if (safeMode === 'all' || THIS_OR_THAT_QUESTIONS[i].cat === safeMode) {
+        poolIndices.push(i);
+      }
+    }
+    if (poolIndices.length === 0) return;
+
+    let available = poolIndices.filter((i) => !meta.usedGameIdx.has(i));
+    if (available.length === 0) {
+      poolIndices.forEach((i) => meta.usedGameIdx.delete(i));
+      available = poolIndices;
+    }
+
+    const idx = available[Math.floor(Math.random() * available.length)];
+    meta.usedGameIdx.add(idx);
+    meta.lastGameStartAt = now;
+
+    const tpl = THIS_OR_THAT_QUESTIONS[idx];
+    const gameId = meta.nextGameId++;
+    const game = {
+      id: gameId,
+      mode: safeMode,
+      category: tpl.category,
+      q: tpl.q,
+      a: tpl.a,
+      b: tpl.b,
+      picks: new Map(),
+      revealed: false,
+      createdAt: now
+    };
+
+    meta.games.set(gameId, game);
+    meta.activeGameId = gameId;
+    if (meta.games.size > 40) {
+      const oldestKey = meta.games.keys().next().value;
+      meta.games.delete(oldestKey);
+    }
+
+    socket.emit('tot_question', {
+      gameId,
+      mode: game.mode,
+      category: game.category,
+      q: game.q,
+      a: game.a,
+      b: game.b,
+      startedBy: 'me'
+    });
+    partner.emit('tot_question', {
+      gameId,
+      mode: game.mode,
+      category: game.category,
+      q: game.q,
+      a: game.a,
+      b: game.b,
+      startedBy: 'stranger'
+    });
+  });
+
+  socket.on('tot_pick', (payload) => {
+    if (!payload || typeof payload !== 'object') return;
+    const partner = pairs.get(socket.id);
+    const roomId = socketRoom.get(socket.id);
+    if (!partner || !partner.connected || !roomId) return;
+
+    const meta = roomMeta.get(roomId);
+    if (!meta) return;
+
+    const gameId = Number(payload.gameId);
+    const choice = payload.choice === 'a' || payload.choice === 'b' ? payload.choice : null;
+    if (!Number.isInteger(gameId) || gameId < 1 || !choice) return;
+
+    const game = meta.games.get(gameId);
+    if (!game || game.revealed) return;
+    if (game.picks.has(socket.id)) return;
+
+    game.picks.set(socket.id, choice);
+    const partnerChoice = game.picks.get(partner.id) || null;
+
+    if (!partnerChoice) {
+      socket.emit('tot_update', { gameId, status: 'waiting', myPick: choice });
+      partner.emit('tot_update', { gameId, status: 'partner_picked' });
+      return;
+    }
+
+    game.revealed = true;
+    const matched = choice === partnerChoice;
+
+    const history = roomHistory.get(roomId);
+    if (history) {
+      history.push({
+        from: 'system',
+        text: `[This or That - ${game.category}] ${game.q} (${game[choice]} / ${game[partnerChoice]})`,
+        time: new Date().toISOString()
+      });
+      if (history.length > 50) history.shift();
+    }
+
+    socket.emit('tot_reveal', {
+      gameId,
+      myPick: choice,
+      partnerPick: partnerChoice,
+      matched
+    });
+    partner.emit('tot_reveal', {
+      gameId,
+      myPick: partnerChoice,
+      partnerPick: choice,
+      matched
+    });
   });
 
   socket.on('react', (payload) => {
@@ -349,7 +509,10 @@ io.on('connection', (socket) => {
     reportedRooms.add(guardKey);
 
     const history = roomHistory.get(roomId) || [];
-    const lines = history.map((m) => `[${m.from === socket.id ? 'Reporter' : 'Stranger'}] ${m.text}`);
+    const lines = history.map((m) => {
+      if (m.from === 'system') return m.text;
+      return `[${m.from === socket.id ? 'Reporter' : 'Stranger'}] ${m.text}`;
+    });
     const reportText = `🚨 ngpistrangerchat Report (Room: ${roomId})\n\n${lines.join('\n') || '(No messages)'}`;
 
     console.log(reportText);
