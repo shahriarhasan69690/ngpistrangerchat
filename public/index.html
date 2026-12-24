@@ -2,26 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>NpiStrangers — Anonymous Chat</title>
   <link rel="icon" href="/logo.png" />
   <script data-goatcounter="https://npistrangers.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       background: #060c0a;
       color: #f8fafc;
-      height: 100vh;
-      height: 100dvh;
-      display: flex;
-      justify-content: center;
-      overflow: hidden;
     }
     .app {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: 0;
       width: 100%;
       max-width: 720px;
-      height: 100%;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
       background-color: #09110e;
@@ -29,7 +33,7 @@
       background-size: 20px 20px;
       border-left: 1px solid #13221d;
       border-right: 1px solid #13221d;
-      position: relative;
+      overflow: hidden;
     }
     .hidden { display: none !important; }
 
@@ -96,10 +100,43 @@
       flex-shrink: 0;
     }
 
-    /* 3-Dot Menu */
+    /* Header Right Actions (Dice Game Menu + 3-Dot Menu) */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .game-wrap,
     .menu-wrap {
       position: relative;
       flex-shrink: 0;
+    }
+    .game-btn {
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.1);
+      color: #f8fafc;
+      font-size: 1.05rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.1s;
+    }
+    .game-btn:hover:not(:disabled),
+    .game-btn[aria-expanded="true"] {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(52, 211, 153, 0.5);
+    }
+    .game-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+    .game-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
     }
     .menu-btn {
       width: 38px;
@@ -123,6 +160,7 @@
       top: calc(100% + 8px);
       right: 0;
       min-width: 176px;
+      max-width: calc(100vw - 28px);
       background: #14221d;
       border: 1px solid #264037;
       border-radius: 16px;
@@ -132,6 +170,18 @@
       flex-direction: column;
       gap: 2px;
       z-index: 200;
+    }
+    .game-dropdown {
+      min-width: 200px;
+    }
+    .menu-heading {
+      padding: 6px 12px 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #34d399;
+      user-select: none;
     }
     .menu-item {
       width: 100%;
@@ -183,7 +233,8 @@
     }
     #gateScreen {
       flex: 1;
-      padding: 20px 24px 28px;
+      min-height: 0;
+      padding: 20px 24px calc(28px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -192,6 +243,7 @@
       text-align: center;
       gap: 14px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     #gateScreen h1 { font-size: 1.55rem; }
     .rules-box {
@@ -255,12 +307,16 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
+      overflow: hidden;
     }
     #messages {
       flex: 1;
+      min-height: 0;
       padding: 10px 14px 14px;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -271,6 +327,7 @@
       align-items: center;
       gap: 6px;
       width: 100%;
+      flex-shrink: 0;
       touch-action: pan-y;
     }
     .msg-row.me { justify-content: flex-end; }
@@ -339,6 +396,7 @@
     }
     .msg.system {
       align-self: center;
+      flex-shrink: 0;
       background: transparent;
       color: #94a39d;
       font-size: 0.86rem;
@@ -353,9 +411,162 @@
     }
     .msg-body { white-space: pre-wrap; }
 
+    /* This or That Game Card */
+    .tot-card {
+      align-self: center;
+      flex-shrink: 0;
+      width: 100%;
+      max-width: 340px;
+      margin: 6px auto;
+      padding: 13px 13px 12px;
+      background: rgba(19, 32, 27, 0.96);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tot-cat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tot-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #94a39d;
+      background: rgba(12, 23, 19, 0.85);
+      border: 1px solid #264037;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tot-badge.ready {
+      color: #fbbf24;
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+    }
+    .tot-badge.match {
+      color: #052e16;
+      border-color: #34d399;
+      background: #10b981;
+    }
+    .tot-badge.split {
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .tot-q {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f8fafc;
+      text-align: center;
+      line-height: 1.4;
+      padding: 2px 4px;
+    }
+    .tot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tot-opt {
+      min-width: 0;
+      min-height: 54px;
+      padding: 10px 8px;
+      border-radius: 13px;
+      border: 1.5px solid #264037;
+      background: #0c1713;
+      color: #f1f5f9;
+      font-size: 0.88rem;
+      font-weight: 600;
+      line-height: 1.3;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      word-break: break-word;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .tot-opt:active:not(:disabled) { transform: scale(0.97); }
+    .tot-opt:hover:not(:disabled) { border-color: #34d399; background: #13251e; }
+    .tot-opt:disabled { cursor: default; }
+    .tot-opt.picked {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.18);
+      color: #ecfdf5;
+    }
+    .tot-opt.mine {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.22);
+      color: #ecfdf5;
+    }
+    .tot-opt.theirs {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+    .tot-opt.matched {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.3);
+      color: #ffffff;
+    }
+    .tot-opt.dimmed { opacity: 0.45; }
+    .tot-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.25;
+    }
+    .tot-tag.mine { background: #10b981; color: #052e16; }
+    .tot-tag.theirs { background: #38bdf8; color: #082f49; }
+    .tot-tag.both { background: #34d399; color: #052e16; }
+    .tot-footer {
+      font-size: 0.78rem;
+      color: #94a39d;
+      text-align: center;
+      line-height: 1.35;
+    }
+    .tot-footer.match {
+      color: #34d399;
+      font-weight: 600;
+    }
+    .tot-next-btn {
+      align-self: center;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .tot-next-btn:hover { background: rgba(16, 185, 129, 0.24); }
+
     /* Chat Over Card */
     .chat-over-card {
       align-self: center;
+      flex-shrink: 0;
       width: 100%;
       max-width: 360px;
       margin: 12px auto 6px;
@@ -548,6 +759,7 @@
     }
 
     #typingIndicator {
+      flex-shrink: 0;
       padding: 0 18px 6px;
       font-size: 0.82rem;
       color: #34d399;
@@ -601,7 +813,7 @@
 
     /* Bottom Floating Composer Bar */
     #msgForm {
-      margin: 0 10px 10px;
+      margin: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
       padding: 6px;
       background: rgba(19, 32, 27, 0.95);
       border: 1px solid rgba(52, 211, 153, 0.14);
@@ -611,6 +823,8 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      position: relative;
+      z-index: 20;
     }
     #nextBtn {
       background: #ffffff;
@@ -672,33 +886,55 @@
         </div>
       </div>
 
-      <div id="menuWrap" class="menu-wrap hidden">
-        <button id="menuBtn" type="button" class="menu-btn" aria-label="Chat options" aria-expanded="false" aria-haspopup="menu">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="12" cy="5" r="2" />
-            <circle cx="12" cy="12" r="2" />
-            <circle cx="12" cy="19" r="2" />
-          </svg>
-        </button>
+      <div id="headerActions" class="header-actions hidden">
+        <div id="gameWrap" class="game-wrap">
+          <button id="gameBtn" type="button" class="game-btn" title="This or That Game" aria-label="Open game menu" aria-expanded="false" aria-haspopup="menu" disabled>🎲</button>
 
-        <div id="menuDropdown" class="menu-dropdown hidden" role="menu">
-          <button id="stopBtn" type="button" class="menu-item" role="menuitem">
-            <span class="menu-icon">■</span>
-            <span>Stop</span>
+          <div id="gameDropdown" class="menu-dropdown game-dropdown hidden" role="menu">
+            <div class="menu-heading">This or That</div>
+            <button type="button" class="menu-item" role="menuitem" data-game-mode="all">
+              <span class="menu-icon">🎲</span>
+              <span>Random</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-game-mode="campus">
+              <span class="menu-icon">🎓</span>
+              <span>Campus Life</span>
+            </button>
+            <button type="button" class="menu-item" role="menuitem" data-game-mode="mood">
+              <span class="menu-icon">🌙</span>
+              <span>Deep Mood</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="menuWrap" class="menu-wrap">
+          <button id="menuBtn" type="button" class="menu-btn" aria-label="Chat options" aria-expanded="false" aria-haspopup="menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="12" cy="19" r="2" />
+            </svg>
           </button>
-          <button id="saveBtn" type="button" class="menu-item" role="menuitem" disabled>
-            <span class="menu-icon">💾</span>
-            <span>Save (24h)</span>
-          </button>
-          <button id="reportBtn" type="button" class="menu-item warn" role="menuitem" disabled>
-            <span class="menu-icon">⚑</span>
-            <span>Report</span>
-          </button>
-          <div class="menu-divider"></div>
-          <button id="homeBtn" type="button" class="menu-item" role="menuitem">
-            <span class="menu-icon">⌂</span>
-            <span>Home</span>
-          </button>
+
+          <div id="menuDropdown" class="menu-dropdown hidden" role="menu">
+            <button id="stopBtn" type="button" class="menu-item" role="menuitem">
+              <span class="menu-icon">■</span>
+              <span>Stop</span>
+            </button>
+            <button id="saveBtn" type="button" class="menu-item" role="menuitem" disabled>
+              <span class="menu-icon">💾</span>
+              <span>Save (24h)</span>
+            </button>
+            <button id="reportBtn" type="button" class="menu-item warn" role="menuitem" disabled>
+              <span class="menu-icon">⚑</span>
+              <span>Report</span>
+            </button>
+            <div class="menu-divider"></div>
+            <button id="homeBtn" type="button" class="menu-item" role="menuitem">
+              <span class="menu-icon">⌂</span>
+              <span>Home</span>
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -783,11 +1019,14 @@
     const REPLY_MAX_DRAG = 74;
     const REPLY_REGEX = /^([↩↪])「([^\n」]{1,150})」[\s]*([\s\S]+)$/;
     const ALLOWED_REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
+    const IS_DESKTOP = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
     let state = 'idle';
     let currentLog = [];
     let renderedMessages = [];
     let reactionState = new Map();
+    let gameCards = new Map();
+    let latestGameId = 0;
     let replyTarget = null;
     let typingTimeout = null;
     let activePickerMsgId = null;
@@ -795,10 +1034,15 @@
     let lastReceivedId = 0;
     let lastAckedSeenId = 0;
     let partnerSeenUpTo = 0;
+    let lastVvHeight = 0;
 
+    const appEl = document.querySelector('.app');
     const headerTitle = document.getElementById('headerTitle');
     const onlineCount = document.getElementById('onlineCount');
-    const menuWrap = document.getElementById('menuWrap');
+    const headerActions = document.getElementById('headerActions');
+    const gameBtn = document.getElementById('gameBtn');
+    const gameDropdown = document.getElementById('gameDropdown');
+    const gameModeBtns = Array.from(gameDropdown.querySelectorAll('[data-game-mode]'));
     const menuBtn = document.getElementById('menuBtn');
     const menuDropdown = document.getElementById('menuDropdown');
 
@@ -828,6 +1072,37 @@
     const clearSavedBtn = document.getElementById('clearSavedBtn');
     const savedList = document.getElementById('savedList');
 
+    function isNearBottom() {
+      return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 120;
+    }
+
+    function syncViewportHeight() {
+      if (!appEl) return;
+      const wasNearBottom = !chatScreen.classList.contains('hidden') && isNearBottom();
+      const vv = window.visualViewport;
+
+      if (vv && vv.height > 100 && Math.abs((vv.scale || 1) - 1) < 0.05) {
+        const nextTop = Math.max(0, Math.round(vv.offsetTop));
+        const nextHeight = Math.round(vv.height);
+        if (lastVvHeight && Math.abs(nextHeight - lastVvHeight) > 40) {
+          closeReactionPicker();
+          closeGameMenu();
+          closeMenu();
+        }
+        appEl.style.top = `${nextTop}px`;
+        appEl.style.bottom = 'auto';
+        appEl.style.height = `${nextHeight}px`;
+        if (lastVvHeight && nextHeight < lastVvHeight && wasNearBottom) {
+          messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        lastVvHeight = nextHeight;
+      } else {
+        appEl.style.top = '0px';
+        appEl.style.bottom = '0px';
+        appEl.style.height = 'auto';
+      }
+    }
+
     function setHeaderStatus(text) {
       headerTitle.textContent = text;
     }
@@ -837,14 +1112,33 @@
       menuBtn.setAttribute('aria-expanded', 'false');
     }
 
+    function closeGameMenu() {
+      gameDropdown.classList.add('hidden');
+      gameBtn.setAttribute('aria-expanded', 'false');
+    }
+
     function toggleMenu() {
       const willOpen = menuDropdown.classList.contains('hidden');
       closeReactionPicker();
+      closeGameMenu();
       if (willOpen) {
         menuDropdown.classList.remove('hidden');
         menuBtn.setAttribute('aria-expanded', 'true');
       } else {
         closeMenu();
+      }
+    }
+
+    function toggleGameMenu() {
+      if (state !== 'chatting') return;
+      const willOpen = gameDropdown.classList.contains('hidden');
+      closeReactionPicker();
+      closeMenu();
+      if (willOpen) {
+        gameDropdown.classList.remove('hidden');
+        gameBtn.setAttribute('aria-expanded', 'true');
+      } else {
+        closeGameMenu();
       }
     }
 
@@ -886,8 +1180,125 @@
       messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    function isNearBottom() {
-      return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < 120;
+    function renderGameOption(btn, label, tagText = null, tagClass = '') {
+      btn.innerHTML = '';
+      const textSpan = document.createElement('span');
+      textSpan.textContent = label;
+      btn.appendChild(textSpan);
+      if (tagText) {
+        const tag = document.createElement('span');
+        tag.className = tagClass ? `tot-tag ${tagClass}` : 'tot-tag';
+        tag.textContent = tagText;
+        btn.appendChild(tag);
+      }
+    }
+
+    function disableAllGameCards() {
+      for (const entry of gameCards.values()) {
+        entry.optA.disabled = true;
+        entry.optB.disabled = true;
+        entry.nextBtn.classList.add('hidden');
+      }
+    }
+
+    function submitGamePick(gameId, choice) {
+      if (state !== 'chatting') return;
+      const entry = gameCards.get(gameId);
+      if (!entry || entry.myPick || entry.revealed || entry.pending) return;
+      entry.pending = true;
+      entry.optA.disabled = true;
+      entry.optB.disabled = true;
+      socket.emit('tot_pick', { gameId, choice });
+    }
+
+    function addGameCard(data) {
+      const gameId = Number(data.gameId);
+      const safeMode = data.mode === 'campus' || data.mode === 'mood' ? data.mode : 'all';
+      latestGameId = gameId;
+
+      for (const prev of gameCards.values()) {
+        prev.nextBtn.classList.add('hidden');
+      }
+
+      const card = document.createElement('div');
+      card.className = 'tot-card';
+      card.dataset.gameId = String(gameId);
+
+      const head = document.createElement('div');
+      head.className = 'tot-head';
+
+      const catEl = document.createElement('span');
+      catEl.className = 'tot-cat';
+      catEl.textContent = `🎲 ${data.category || 'This or That'}`;
+
+      const badgeEl = document.createElement('span');
+      badgeEl.className = 'tot-badge';
+      badgeEl.textContent = 'গোপন পছন্দ 🔒';
+
+      head.appendChild(catEl);
+      head.appendChild(badgeEl);
+
+      const qEl = document.createElement('div');
+      qEl.className = 'tot-q';
+      qEl.textContent = data.q;
+
+      const grid = document.createElement('div');
+      grid.className = 'tot-grid';
+
+      const optA = document.createElement('button');
+      optA.type = 'button';
+      optA.className = 'tot-opt';
+      renderGameOption(optA, data.a);
+
+      const optB = document.createElement('button');
+      optB.type = 'button';
+      optB.className = 'tot-opt';
+      renderGameOption(optB, data.b);
+
+      optA.addEventListener('click', () => submitGamePick(gameId, 'a'));
+      optB.addEventListener('click', () => submitGamePick(gameId, 'b'));
+
+      grid.appendChild(optA);
+      grid.appendChild(optB);
+
+      const footerEl = document.createElement('div');
+      footerEl.className = 'tot-footer';
+      footerEl.textContent = '🔒 দুজন পিক করলে একসাথে উত্তর দেখা যাবে।';
+
+      const nextRoundBtn = document.createElement('button');
+      nextRoundBtn.type = 'button';
+      nextRoundBtn.className = 'tot-next-btn hidden';
+      nextRoundBtn.textContent = 'আরেকটা প্রশ্ন 🎲';
+      nextRoundBtn.addEventListener('click', () => {
+        if (state !== 'chatting') return;
+        closeGameMenu();
+        socket.emit('tot_start', { mode: safeMode });
+      });
+
+      card.appendChild(head);
+      card.appendChild(qEl);
+      card.appendChild(grid);
+      card.appendChild(footerEl);
+      card.appendChild(nextRoundBtn);
+
+      gameCards.set(gameId, {
+        cardEl: card,
+        badgeEl,
+        optA,
+        optB,
+        footerEl,
+        nextBtn: nextRoundBtn,
+        mode: safeMode,
+        q: data.q,
+        a: data.a,
+        b: data.b,
+        myPick: null,
+        pending: false,
+        revealed: false
+      });
+
+      messagesDiv.appendChild(card);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
     function makeSnippet(text, max = 50) {
@@ -925,6 +1336,7 @@
     function openReactionPicker(msgId, anchorEl) {
       if (state !== 'chatting' || msgId === null) return;
       closeMenu();
+      closeGameMenu();
       if (activePickerMsgId === msgId && !reactionPicker.classList.contains('hidden')) {
         closeReactionPicker();
         return;
@@ -939,14 +1351,17 @@
       reactionPicker.style.visibility = 'hidden';
       reactionPicker.classList.remove('hidden');
 
+      const vv = window.visualViewport;
+      const vpTop = vv ? vv.offsetTop : 0;
+      const vpHeight = vv ? vv.height : window.innerHeight;
       const anchorRect = anchorEl.getBoundingClientRect();
       const pickerRect = reactionPicker.getBoundingClientRect();
 
       let top = anchorRect.top - pickerRect.height - 8;
-      if (top < 72) {
+      if (top < vpTop + 72) {
         top = anchorRect.bottom + 8;
       }
-      top = Math.max(8, Math.min(top, window.innerHeight - pickerRect.height - 8));
+      top = Math.max(vpTop + 8, Math.min(top, vpTop + vpHeight - pickerRect.height - 8));
 
       let left = anchorRect.left + anchorRect.width / 2 - pickerRect.width / 2;
       left = Math.max(8, Math.min(left, window.innerWidth - pickerRect.width - 8));
@@ -1046,12 +1461,14 @@
     function setReplyTarget(who, text) {
       if (state !== 'chatting') return;
       closeMenu();
+      closeGameMenu();
       closeReactionPicker();
       replyTarget = { who, text };
       replyBarWho.textContent = who === 'me' ? 'Replying to yourself' : 'Replying to Stranger';
       replyBarText.textContent = makeSnippet(text, 80);
       replyBar.classList.remove('hidden');
       msgInput.focus();
+      setTimeout(syncViewportHeight, 120);
     }
 
     function clearReply() {
@@ -1065,6 +1482,8 @@
       messagesDiv.innerHTML = '';
       renderedMessages = [];
       reactionState.clear();
+      gameCards.clear();
+      latestGameId = 0;
       lastReceivedId = 0;
       lastAckedSeenId = 0;
       partnerSeenUpTo = 0;
@@ -1119,6 +1538,7 @@
           if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
           locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
           closeReactionPicker();
+          closeGameMenu();
           closeMenu();
         }
         if (locked !== 'h') return;
@@ -1343,11 +1763,15 @@
       savedList.innerHTML = '';
       data.items.forEach((item) => {
         const row = document.createElement('div');
-        const whoLabel = item.who === 'me' ? 'You' : 'Stranger';
-        if (item.replyTo && item.replyTo.snippet) {
-          row.textContent = `${whoLabel} (↩ "${item.replyTo.snippet}"): ${item.text}`;
+        if (item.who === 'game') {
+          row.textContent = item.text;
         } else {
-          row.textContent = `${whoLabel}: ${item.text}`;
+          const whoLabel = item.who === 'me' ? 'You' : 'Stranger';
+          if (item.replyTo && item.replyTo.snippet) {
+            row.textContent = `${whoLabel} (↩ "${item.replyTo.snippet}"): ${item.text}`;
+          } else {
+            row.textContent = `${whoLabel}: ${item.text}`;
+          }
         }
         savedList.appendChild(row);
       });
@@ -1359,13 +1783,16 @@
       typingIndicator.textContent = '';
 
       if (newState !== 'chatting') {
+        closeGameMenu();
         closeReactionPicker();
         clearReply();
+        disableAllGameCards();
       }
 
       if (newState === 'searching') {
         nextBtn.disabled = true;
         nextBtn.textContent = '...';
+        gameBtn.disabled = true;
         stopBtn.disabled = false;
         reportBtn.disabled = true;
         saveBtn.disabled = true;
@@ -1374,15 +1801,17 @@
       } else if (newState === 'chatting') {
         nextBtn.disabled = false;
         nextBtn.textContent = 'Next';
+        gameBtn.disabled = false;
         stopBtn.disabled = false;
         reportBtn.disabled = false;
         saveBtn.disabled = currentLog.length === 0;
         msgInput.disabled = false;
         sendBtn.disabled = false;
-        msgInput.focus();
+        if (IS_DESKTOP) msgInput.focus();
       } else {
         nextBtn.disabled = false;
         nextBtn.textContent = 'Next';
+        gameBtn.disabled = true;
         stopBtn.disabled = true;
         reportBtn.disabled = true;
         saveBtn.disabled = currentLog.length === 0;
@@ -1393,15 +1822,18 @@
 
     function startNewSearch() {
       closeMenu();
+      closeGameMenu();
       resetMessages();
       currentLog = [];
       setHeaderStatus('Searching...');
       setControlsForState('searching');
       socket.emit('find');
+      syncViewportHeight();
     }
 
     function goHome() {
       closeMenu();
+      closeGameMenu();
       closeReactionPicker();
       clearReply();
       if (state === 'chatting' || state === 'searching') {
@@ -1410,11 +1842,27 @@
       state = 'idle';
       chatScreen.dataset.state = 'idle';
       chatScreen.classList.add('hidden');
-      menuWrap.classList.add('hidden');
+      headerActions.classList.add('hidden');
       gateScreen.classList.remove('hidden');
       setHeaderStatus('NpiStrangers');
       renderSavedBox();
+      syncViewportHeight();
     }
+
+    gameBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleGameMenu();
+    });
+
+    gameModeBtns.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const mode = btn.dataset.gameMode || 'all';
+        closeGameMenu();
+        if (state !== 'chatting') return;
+        socket.emit('tot_start', { mode });
+      });
+    });
 
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1435,6 +1883,9 @@
       if (!reactionPicker.classList.contains('hidden') && !e.target.closest('#reactionPicker')) {
         closeReactionPicker();
       }
+      if (!gameDropdown.classList.contains('hidden') && !e.target.closest('#gameWrap')) {
+        closeGameMenu();
+      }
       if (!menuDropdown.classList.contains('hidden') && !e.target.closest('#menuWrap')) {
         closeMenu();
       }
@@ -1443,19 +1894,56 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeReactionPicker();
+        closeGameMenu();
         closeMenu();
       }
     });
 
     window.addEventListener('resize', () => {
-      closeReactionPicker();
+      closeGameMenu();
       closeMenu();
+      syncViewportHeight();
     });
 
-    document.addEventListener('visibilitychange', () => maybeSendSeen());
-    window.addEventListener('focus', () => maybeSendSeen());
+    window.addEventListener('orientationchange', () => {
+      closeReactionPicker();
+      closeGameMenu();
+      closeMenu();
+      setTimeout(syncViewportHeight, 150);
+    });
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncViewportHeight);
+      window.visualViewport.addEventListener('scroll', syncViewportHeight);
+    }
+
+    msgInput.addEventListener('focus', () => {
+      closeGameMenu();
+      closeMenu();
+      window.scrollTo(0, 0);
+      setTimeout(syncViewportHeight, 120);
+      setTimeout(syncViewportHeight, 350);
+    });
+
+    msgInput.addEventListener('blur', () => {
+      window.scrollTo(0, 0);
+      setTimeout(syncViewportHeight, 120);
+      setTimeout(syncViewportHeight, 350);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      syncViewportHeight();
+      maybeSendSeen();
+    });
+
+    window.addEventListener('focus', () => {
+      syncViewportHeight();
+      maybeSendSeen();
+    });
+
     messagesDiv.addEventListener('scroll', () => {
       closeReactionPicker();
+      closeGameMenu();
       closeMenu();
       maybeSendSeen();
     }, { passive: true });
@@ -1467,7 +1955,7 @@
     startBtn.addEventListener('click', () => {
       gateScreen.classList.add('hidden');
       chatScreen.classList.remove('hidden');
-      menuWrap.classList.remove('hidden');
+      headerActions.classList.remove('hidden');
       startNewSearch();
     });
 
@@ -1482,7 +1970,7 @@
 
     cancelReplyBtn.addEventListener('click', () => {
       clearReply();
-      if (state === 'chatting') msgInput.focus();
+      if (state === 'chatting' && IS_DESKTOP) msgInput.focus();
     });
 
     saveBtn.addEventListener('click', () => {
@@ -1573,7 +2061,9 @@
       currentLog = [];
       setHeaderStatus('Stranger');
       setControlsForState('chatting');
-      addBubble('Connected to a stranger! Say hi.', 'system');
+      addBubble('Connected to a stranger! Say hi — or tap 🎲 to play!', 'system');
+      window.scrollTo(0, 0);
+      syncViewportHeight();
     });
 
     socket.on('message_sent', (raw) => {
@@ -1592,6 +2082,117 @@
       if (id !== null && id > lastReceivedId) {
         lastReceivedId = id;
         maybeSendSeen(true);
+      }
+    });
+
+    socket.on('tot_question', (data) => {
+      if (!gateScreen.classList.contains('hidden')) return;
+      if (!data || !Number.isInteger(Number(data.gameId)) || !data.q || !data.a || !data.b) return;
+      addGameCard(data);
+    });
+
+    socket.on('tot_update', (data) => {
+      if (!data || !data.gameId) return;
+      const entry = gameCards.get(Number(data.gameId));
+      if (!entry || entry.revealed) return;
+
+      const wasNearBottom = isNearBottom();
+
+      if (data.status === 'waiting') {
+        if (data.myPick !== 'a' && data.myPick !== 'b') return;
+        entry.pending = false;
+        entry.myPick = data.myPick;
+        entry.optA.disabled = true;
+        entry.optB.disabled = true;
+        if (data.myPick === 'a') {
+          entry.optA.classList.add('picked');
+          entry.optB.classList.add('dimmed');
+          renderGameOption(entry.optA, entry.a, 'তোমার পছন্দ', 'mine');
+        } else {
+          entry.optB.classList.add('picked');
+          entry.optA.classList.add('dimmed');
+          renderGameOption(entry.optB, entry.b, 'তোমার পছন্দ', 'mine');
+        }
+        entry.badgeEl.className = 'tot-badge';
+        entry.badgeEl.textContent = 'Waiting...';
+        entry.footerEl.textContent = '⏳ স্ট্রেঞ্জারের উত্তরের অপেক্ষায়...';
+      } else if (data.status === 'partner_picked') {
+        entry.badgeEl.className = 'tot-badge ready';
+        entry.badgeEl.textContent = 'Stranger ready!';
+        entry.footerEl.textContent = '👀 স্ট্রেঞ্জার পিক করেছে! দেখতে তুমিও একটা সিলেক্ট করো।';
+      }
+
+      if (wasNearBottom) {
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+    });
+
+    socket.on('tot_reveal', (data) => {
+      if (!data || !data.gameId) return;
+      if (data.myPick !== 'a' && data.myPick !== 'b') return;
+      if (data.partnerPick !== 'a' && data.partnerPick !== 'b') return;
+
+      const gameId = Number(data.gameId);
+      const entry = gameCards.get(gameId);
+      if (!entry) return;
+
+      const wasNearBottom = isNearBottom();
+      entry.pending = false;
+      entry.revealed = true;
+      entry.myPick = data.myPick;
+      entry.optA.disabled = true;
+      entry.optB.disabled = true;
+
+      entry.optA.classList.remove('picked', 'dimmed', 'mine', 'theirs', 'matched');
+      entry.optB.classList.remove('picked', 'dimmed', 'mine', 'theirs', 'matched');
+
+      const isMatch = Boolean(data.matched);
+      if (isMatch) {
+        const chosenBtn = data.myPick === 'a' ? entry.optA : entry.optB;
+        const otherBtn = data.myPick === 'a' ? entry.optB : entry.optA;
+        const chosenTxt = data.myPick === 'a' ? entry.a : entry.b;
+        const otherTxt = data.myPick === 'a' ? entry.b : entry.a;
+
+        chosenBtn.classList.add('matched');
+        otherBtn.classList.add('dimmed');
+        renderGameOption(chosenBtn, chosenTxt, 'তুমি • স্ট্রেঞ্জার', 'both');
+        renderGameOption(otherBtn, otherTxt);
+
+        entry.badgeEl.className = 'tot-badge match';
+        entry.badgeEl.textContent = 'MATCH! 🔥';
+        entry.footerEl.className = 'tot-footer match';
+        entry.footerEl.textContent = '🔥 সেইম চয়েস! দুজনের ভাইব মিলে গেছে!';
+      } else {
+        const myBtn = data.myPick === 'a' ? entry.optA : entry.optB;
+        const theirBtn = data.partnerPick === 'a' ? entry.optA : entry.optB;
+        const myTxt = data.myPick === 'a' ? entry.a : entry.b;
+        const theirTxt = data.partnerPick === 'a' ? entry.a : entry.b;
+
+        myBtn.classList.add('mine');
+        theirBtn.classList.add('theirs');
+        renderGameOption(myBtn, myTxt, 'তুমি', 'mine');
+        renderGameOption(theirBtn, theirTxt, 'স্ট্রেঞ্জার', 'theirs');
+
+        entry.badgeEl.className = 'tot-badge split';
+        entry.badgeEl.textContent = 'ভিন্ন চয়েস 😄';
+        entry.footerEl.className = 'tot-footer';
+        entry.footerEl.textContent = '😄 ভিন্ন চয়েস! কেন এটা বেছে নিলে বলো!';
+      }
+
+      if (state === 'chatting' && gameId === latestGameId) {
+        entry.nextBtn.classList.remove('hidden');
+      }
+
+      const myLogTxt = data.myPick === 'a' ? entry.a : entry.b;
+      const theirLogTxt = data.partnerPick === 'a' ? entry.a : entry.b;
+      currentLog.push({
+        who: 'game',
+        text: `[This or That] ${entry.q} You: ${myLogTxt} | Stranger: ${theirLogTxt}`
+      });
+      if (state === 'chatting') saveBtn.disabled = false;
+
+      if (wasNearBottom) {
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
       }
     });
 
@@ -1654,6 +2255,7 @@
     });
 
     renderSavedBox();
+    syncViewportHeight();
   </script>
 </body>
 </html>
